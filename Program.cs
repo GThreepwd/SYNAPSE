@@ -4,8 +4,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using SYNAPSE.Abstractions;
+using SYNAPSE.Configuration;
 using SYNAPSE.Extensions;
 using SYNAPSE.Models;
 using SYNAPSE.Services;
@@ -80,6 +82,7 @@ internal class Program
     Console.WriteLine("[1] Test OpenAI");
     Console.WriteLine("[2] Test Gemini");
     Console.WriteLine("[3] Test both providers");
+    Console.WriteLine("[4] Start dialogue experiment");
     Console.WriteLine("[0] Exit");
     Console.WriteLine();
 
@@ -105,6 +108,11 @@ internal class Program
 
         await TestProviderAsync(services, AiProviderNames.OpenAI, "OpenAI.md", cancellationToken);
         await TestProviderAsync(services, AiProviderNames.Gemini, "Gemini.md", cancellationToken);
+        break;
+
+      case "4":
+
+        await RunDialogueAsync(services, cancellationToken);
         break;
 
       case "0":
@@ -154,6 +162,99 @@ internal class Program
     Console.WriteLine($"Input tokens:  {response.InputTokens}");
     Console.WriteLine($"Output tokens: {response.OutputTokens}");
     Console.WriteLine($"Total tokens:  {response.TotalTokens}");
+    Console.WriteLine();
+  }
+
+  private static async Task RunDialogueAsync(IServiceProvider services, CancellationToken cancellationToken)
+  {
+    var orchestrator = services.GetRequiredService<DialogueOrchestrator>();
+
+    var sessionWriter = services.GetRequiredService<DialogueSessionWriter>();
+
+    Console.WriteLine();
+    Console.WriteLine("Starting SYNAPSE dialogue experiment...");
+    Console.WriteLine("Press Ctrl+C to stop.");
+    Console.WriteLine();
+
+    orchestrator.MessageReceived += OnDialogueMessageReceived;
+
+    try
+    {
+      var session = await orchestrator.RunAsync(cancellationToken);
+
+      Console.WriteLine();
+      Console.WriteLine("========================================");
+      Console.WriteLine("  SYNAPSE - Session Summary");
+      Console.WriteLine("========================================");
+
+      Console.WriteLine($"Session:       {session.Id}");
+      Console.WriteLine($"Status:        {session.Status}");
+      Console.WriteLine($"Stop reason:   {session.StopReason}");
+      Console.WriteLine($"Rounds:        {session.CompletedRounds}");
+      Console.WriteLine($"Messages:      {session.MessageCount}");
+      Console.WriteLine($"Input tokens:  {session.TotalInputTokens:N0}");
+      Console.WriteLine($"Output tokens: {session.TotalOutputTokens:N0}");
+      Console.WriteLine($"Total tokens:  {session.TotalTokens:N0}");
+
+      Console.WriteLine($"Duration:      {session.Duration:hh\\:mm\\:ss}");
+
+      Console.WriteLine($"Usage complete: {session.HasCompleteTokenUsage}");
+
+      var options = services.GetRequiredService<IOptions<DialogueOptions>>().Value;
+
+      if(options.SaveTranscript)
+      {
+        Console.WriteLine();
+        Console.WriteLine("Session directory:");
+        Console.WriteLine(sessionWriter.GetSessionDirectory(session));
+      }
+
+      Console.WriteLine("========================================");
+
+      if(session.Status == "Failed")
+        Environment.ExitCode = 1;
+    }
+    finally
+    {
+      orchestrator.MessageReceived -= OnDialogueMessageReceived;
+    }
+  }
+
+  private static void OnDialogueMessageReceived(DialogueEntry entry)
+  {
+    Console.WriteLine();
+    Console.WriteLine("============================================================");
+
+    try
+    {
+      Console.ForegroundColor = entry.Provider == AiProviderNames.OpenAI ? ConsoleColor.Cyan : ConsoleColor.Yellow;
+
+      Console.WriteLine(
+        $"MESSAGE {entry.Sequence:D3} | " +
+        $"ROUND {entry.Round:D3} | " +
+        $"{entry.Provider.ToUpperInvariant()}");
+
+      Console.WriteLine("------------------------------------------------------------");
+
+      Console.WriteLine();
+      Console.WriteLine(entry.Content);
+      Console.WriteLine();
+    }
+    finally
+    {
+      Console.ResetColor();
+    }
+
+    Console.WriteLine("------------------------------------------------------------");
+
+    Console.WriteLine($"Model:    {entry.Model}");
+    Console.WriteLine($"Duration: {entry.DurationSeconds:F2} s");
+    Console.WriteLine(
+      $"Tokens:   {entry.InputTokens} + " +
+      $"{entry.OutputTokens} = " +
+      $"{entry.TotalTokens}");
+
+    Console.WriteLine("============================================================");
     Console.WriteLine();
   }
 }

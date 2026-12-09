@@ -19,6 +19,8 @@ public static class ServiceCollectionExtensions
     services.AddOpenAiProvider(configuration);
     services.AddGeminiProvider(configuration);
 
+    services.AddDialogue(configuration);
+
     return services;
   }
 
@@ -64,6 +66,23 @@ public static class ServiceCollectionExtensions
       });
 
     services.AddKeyedTransient<IAiProvider>(AiProviderNames.Gemini, (serviceProvider, key) => serviceProvider.GetRequiredService<GeminiProvider>());
+
+    return services;
+  }
+
+  public static IServiceCollection AddDialogue(this IServiceCollection services, IConfiguration configuration)
+  {
+    services.AddOptions<DialogueOptions>().Bind(configuration.GetSection(DialogueOptions.SectionName))
+      .Validate(options => options.MaxRounds > 0 && options.MaxRounds <= 100000, "MaxRounds must be between 1 and 100000.")
+      .Validate(options => options.MaxTotalTokens > 0, "MaxTotalTokens must be greater than zero.")
+      .Validate(options => options.DelayBetweenMessagesSeconds >= 0, "DelayBetweenMessagesSeconds cannot be negative.")
+      .Validate(options => options.InitialProvider is AiProviderNames.OpenAI or AiProviderNames.Gemini, "Invalid initial provider.")
+      .Validate(options => !string.IsNullOrWhiteSpace(options.OutputDirectory), "OutputDirectory is missing.")
+      .ValidateOnStart();
+
+    services.AddSingleton<DialogueSessionWriter>();
+
+    services.AddTransient<DialogueOrchestrator>();
 
     return services;
   }
