@@ -1,4 +1,8 @@
 <Solution>
-  <Folder Name="/Projektmappenelemente/" />
-  <Project Path="SYNAPSE.csproj" />
+  <Folder Name="/Projektmappenelemente/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="src/SYNAPSE/SYNAPSE.csproj" />
 </Solution>

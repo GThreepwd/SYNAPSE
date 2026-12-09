@@ -365,8 +365,12 @@ FodyWeavers.xsd
 # SYNAPSE - Local configuration and credentials
 **/appsettings.Local.json
 **/secrets.json
+**/.env
+**/.env.*
+
+# SYNAPSE - Local runtime and research data
+/data/
 
 # SYNAPSE - Local research data
 **/Logs/
-**/ResearchData/
 **/Sessions/
