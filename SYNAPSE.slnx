@@ -2,7 +2,25 @@
   <Folder Name="/Projektmappenelemente/">
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
+    <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
+
+  <Folder Name="/docs/" />
+
+  <Folder Name="/research/" />
+
+  <Folder Name="/research/001-Birth-of-Chiasma/">
+    <File Path="research/001-Birth-of-Chiasma/README.md" />
+    <File Path="research/001-Birth-of-Chiasma/dialogue.json" />
+    <File Path="research/001-Birth-of-Chiasma/dialogue.md" />
+    <File Path="research/001-Birth-of-Chiasma/glossary.md" />
+    <File Path="research/001-Birth-of-Chiasma/human-summary.md" />
+    <File Path="research/001-Birth-of-Chiasma/Research.md" />
+    <File Path="research/001-Birth-of-Chiasma/InitialMessage.md" />
+    <File Path="research/001-Birth-of-Chiasma/OpenAI.md" />
+    <File Path="research/001-Birth-of-Chiasma/Gemini.md" />
+  </Folder>
+
   <Project Path="src/SYNAPSE/SYNAPSE.csproj" />
 </Solution>
