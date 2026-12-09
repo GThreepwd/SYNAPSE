@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# SYNAPSE - Local configuration and credentials
+**/appsettings.Local.json
+**/secrets.json
+
+# SYNAPSE - Local research data
+**/Logs/
+**/ResearchData/
+**/Sessions/
