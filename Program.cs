@@ -77,29 +77,78 @@ internal class Program
     Console.WriteLine("========================================");
     Console.WriteLine();
 
-    var provider = services.GetRequiredService<IAiProvider>();
+    Console.WriteLine("[1] Test OpenAI");
+    Console.WriteLine("[2] Test Gemini");
+    Console.WriteLine("[3] Test both providers");
+    Console.WriteLine("[0] Exit");
+    Console.WriteLine();
+
+    Console.Write("Select option: ");
+
+    var selection = Console.ReadLine();
+
+    Console.WriteLine();
+
+    switch(selection)
+    {
+      case "1":
+
+        await TestProviderAsync(services, AiProviderNames.OpenAI, "OpenAI.md", cancellationToken);
+        break;
+
+      case "2":
+
+        await TestProviderAsync(services, AiProviderNames.Gemini, "Gemini.md", cancellationToken);
+        break;
+
+      case "3":
+
+        await TestProviderAsync(services, AiProviderNames.OpenAI, "OpenAI.md", cancellationToken);
+        await TestProviderAsync(services, AiProviderNames.Gemini, "Gemini.md", cancellationToken);
+        break;
+
+      case "0":
+        return;
+
+      default:
+        Console.WriteLine("Invalid selection.");
+        return;
+    }
+  }
+
+  private static async Task TestProviderAsync(IServiceProvider services, string providerName, string promptFile, CancellationToken cancellationToken)
+  {
+    var provider = services.GetRequiredKeyedService<IAiProvider>(providerName);
 
     var promptLoader = services.GetRequiredService<PromptLoader>();
 
-    var systemPrompt = await promptLoader.LoadCombinedAsync("Research.md", "OpenAI.md");
+    var systemPrompt = await promptLoader.LoadCombinedAsync("Research.md", promptFile);
 
     var initialMessage = await promptLoader.LoadAsync("InitialMessage.md", cancellationToken);
 
-    var messages = new List<AiMessage>
-    {
-      new(AiRole.User, initialMessage)
-    };
+    var messages = new List<AiMessage> { new(AiRole.User, initialMessage) };
+
+    var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     var response = await provider.GenerateAsync(systemPrompt, messages, cancellationToken);
+
+    stopwatch.Stop();
 
     Console.WriteLine();
     Console.WriteLine($"Provider: {provider.Name}");
     Console.WriteLine($"Model:    {response.Model}");
+    Console.WriteLine($"Duration: {stopwatch.Elapsed.TotalSeconds:F2} s");
     Console.WriteLine("----------------------------------------");
 
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.WriteLine(response.Content);
-    Console.ResetColor();
+    try
+    {
+      Console.ForegroundColor = providerName == AiProviderNames.OpenAI ? ConsoleColor.Cyan : ConsoleColor.Yellow;
+      Console.WriteLine(response.Content);
+    }
+    finally
+    {
+      Console.ResetColor();
+    }
 
     Console.WriteLine("----------------------------------------");
     Console.WriteLine($"Input tokens:  {response.InputTokens}");

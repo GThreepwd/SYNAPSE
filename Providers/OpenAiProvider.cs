@@ -17,7 +17,7 @@ public sealed class OpenAiProvider : IAiProvider
   private readonly OpenAiOptions _options;
   private readonly ILogger<OpenAiProvider> _logger;
 
-  public string Name => "OpenAI";
+  public string Name => AiProviderNames.OpenAI;
 
   public OpenAiProvider(
     HttpClient httpClient,
