@@ -22,6 +22,8 @@ internal class Program
 
     Console.Title = "SYNAPSE";
 
+    // PrimeExcelExporter.Export(n: 5000, minBase: 5, maxBase: 7, fileName: "Primzahlen.xlsx");
+
     var builder = Host.CreateApplicationBuilder(
       new HostApplicationBuilderSettings
       {
