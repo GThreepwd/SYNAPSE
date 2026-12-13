@@ -1,56 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace SYNAPSE.Calc;
+﻿namespace SYNAPSE.Mathematics;
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Numerics;
 
 public static class NumberTools
 {
   private const string Digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-
-  /// <summary>
-  /// Ermittelt alle Primzahlen von 2 bis N inklusive.
-  /// Optimiertes Sieb des Eratosthenes.
-  /// </summary>
-  public static List<int> GetPrimes(int n)
-  {
-    var primes = new List<int>();
-
-    if(n < 2)
-      return primes;
-
-    primes.Add(2);
-
-    // Nur ungerade Zahlen berücksichtigen.
-    // Index i entspricht der Zahl 2 * i + 1.
-    var composite = new BitArray(n / 2 + 1);
-
-    int limit = (int)Math.Sqrt(n);
-
-    for(int p = 3; p <= limit; p += 2)
-    {
-      if(composite[p / 2])
-        continue;
-
-      for(long j = (long)p * p; j <= n; j += 2L * p)
-      {
-        composite[(int)(j / 2)] = true;
-      }
-    }
-
-    for(long i = 3; i <= n; i += 2)
-    {
-      if(!composite[(int)(i / 2)])
-        primes.Add((int)i);
-    }
-
-    return primes;
-  }
 
   /// <summary>
   /// Konvertiert eine Dezimalzahl in eine beliebige

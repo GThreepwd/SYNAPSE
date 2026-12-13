@@ -264,26 +264,3 @@ Die Forschung darf sich von der ursprünglichen Hypothese entfernen, sofern eine
 Es dürfen keine experimentellen Ergebnisse, Laufzeitmessungen oder durchgeführten Berechnungen behauptet werden, wenn diese nicht tatsächlich ausgeführt oder mathematisch hergeleitet wurden.
 
 Auch negative Ergebnisse und begründete Grenzen eines Ansatzes sind ausdrücklich erwünscht.
-
-### 12. Mathematische Verifikation und Fehlerfortpflanzung
-
-Mathematische Aussagen des Forschungspartners dürfen nicht allein aufgrund ihrer plausiblen Formulierung oder der Klassifikation PROVEN übernommen werden.
-
-Vor der Übernahme einer zentralen Formel oder eines mathematischen Satzes sind nach Möglichkeit folgende Prüfungen durchzuführen:
-
-- Überprüfung anhand einfacher numerischer Beispiele
-- Suche nach Gegenbeispielen
-- Überprüfung sämtlicher Voraussetzungen
-- Unterscheidung zwischen notwendigen und hinreichenden Bedingungen
-- Überprüfung der tatsächlichen Aussage referenzierter mathematischer Sätze
-- Kontrolle der verwendeten Definitionen und Notationen
-
-Wird ein Fehler in einer bereits akzeptierten Aussage entdeckt, sind alle darauf aufbauenden Schlussfolgerungen erneut zu überprüfen.
-
-Eine Hypothese darf nur dann als PROVEN klassifiziert werden, wenn ein vollständiger und nachvollziehbarer mathematischer Beweis vorliegt.
-
-Einzelne Gegenbeispiele können allgemeine Behauptungen widerlegen, jedoch nicht automatisch sämtliche verwandten Forschungsansätze ausschliessen.
-
-Die Forschungspartner sollen ausdrücklich auch bereits gemeinsam akzeptierte Aussagen erneut kritisch hinterfragen.
-
-Vor jeder strategischen Änderung der Forschungsrichtung ist zu prüfen, ob die bisherige Richtung tatsächlich mathematisch ausgeschöpft wurde oder lediglich noch keine geeignete Lösung gefunden wurde.

@@ -1,5 +1,3 @@
-﻿using System.Diagnostics;
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -7,25 +5,34 @@ using Microsoft.Extensions.Options;
 using SYNAPSE.Abstractions;
 using SYNAPSE.Configuration;
 using SYNAPSE.Models;
+using SYNAPSE.Research.Projects;
+using SYNAPSE.Research.Reports;
 
-namespace SYNAPSE.Services;
+using System.Diagnostics;
 
+namespace SYNAPSE.Research.Dialogue;
+
+/// <summary>Steuert den abwechselnden Forschungsdialog der KI-Teilnehmer.</summary>
 public sealed class DialogueOrchestrator
 {
   private readonly IAiProvider _openAi;
   private readonly IAiProvider _gemini;
 
+  private readonly ResearchProjectContext _projectContext;
   private readonly PromptLoader _promptLoader;
   private readonly DialogueSessionWriter _sessionWriter;
   private readonly DialogueOptions _options;
 
   private readonly ILogger<DialogueOrchestrator> _logger;
 
+  /// <summary>Wird nach dem Speichern einer neuen Dialognachricht ausgelöst.</summary>
   public event Action<DialogueEntry>? MessageReceived;
 
+  /// <summary>Initialisiert die Dialogsteuerung mit Providern, Projektkontext und Sitzungsdiensten.</summary>
   public DialogueOrchestrator(
     [FromKeyedServices(AiProviderNames.OpenAI)] IAiProvider openAi,
     [FromKeyedServices(AiProviderNames.Gemini)] IAiProvider gemini,
+    ResearchProjectContext projectContext,
     PromptLoader promptLoader,
     DialogueSessionWriter sessionWriter,
     IOptions<DialogueOptions> options,
@@ -34,22 +41,42 @@ public sealed class DialogueOrchestrator
     _openAi = openAi;
     _gemini = gemini;
 
+    _projectContext = projectContext;
     _promptLoader = promptLoader;
     _sessionWriter = sessionWriter;
     _options = options.Value;
     _logger = logger;
   }
 
-  public async Task<DialogueSession> RunAsync(CancellationToken cancellationToken = default)
-  {
-    var participants = await CreateParticipantsAsync(cancellationToken);
+  /// <summary>Startet einen Dialog und bindet alle Ein- und Ausgaben an das zu Beginn gewählte Projekt.</summary>
+  public Task<DialogueSession> RunAsync(CancellationToken cancellationToken = default)
+    => RunCoreAsync(null, cancellationToken);
 
-    var initialMessage = await _promptLoader.LoadAsync("InitialMessage.md", cancellationToken);
+  /// <summary>Startet einen Dialog mit einer festen Momentaufnahme ausgewählter Experimentberichte.</summary>
+  /// <param name="evidence">Bereits geladene Datengrundlage des aktiven Projekts.</param>
+  /// <param name="cancellationToken">Ermöglicht den Abbruch.</param>
+  public Task<DialogueSession> RunWithEvidenceAsync(ResearchEvidenceLoader.Evidence evidence, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(evidence);
+
+    return RunCoreAsync(evidence, cancellationToken);
+  }
+
+  /// <summary>Führt den Dialog mit oder ohne zusätzliche Messberichte aus.</summary>
+  private async Task<DialogueSession> RunCoreAsync(ResearchEvidenceLoader.Evidence? evidence, CancellationToken cancellationToken)
+  {
+    var project = _projectContext.RequireActiveProject();
+    if (evidence != null && (evidence.ProjectId != project.Id ||
+        !string.Equals(evidence.ProjectDirectory, project.ProjectDirectory, StringComparison.Ordinal)))
+      throw new InvalidOperationException("Die Datengrundlage gehört zu einem anderen Projekt.");
+    var participants = await CreateParticipantsAsync(project, cancellationToken);
+
+    var initialMessage = await _promptLoader.LoadInitialMessageAsync(project, cancellationToken);
 
     var session = new DialogueSession
     {
       InitialProvider = participants[0].Name,
-      InitialMessage = initialMessage,
+      InitialMessage = evidence == null ? initialMessage : PromptLoader.Combine(initialMessage, evidence.Content),
       MaxRounds = _options.MaxRounds,
       MaxTotalTokens = _options.MaxTotalTokens,
 
@@ -64,7 +91,7 @@ public sealed class DialogueOrchestrator
 
     try
     {
-      await _sessionWriter.SaveAsync(session, cancellationToken);
+      await _sessionWriter.SaveAsync(session, project, cancellationToken);
 
       var maxMessages = (long)_options.MaxRounds * 2;
 
@@ -90,15 +117,29 @@ public sealed class DialogueOrchestrator
 
         var round = session.CompletedRounds + 1;
 
-        var entry = await GenerateEntryAsync(participant, session, round, incomingMessage, cancellationToken);
+        // Beide Teilnehmer erhalten die Originaldaten bei ihrer jeweils ersten Anfrage.
+        // Danach bleiben die Daten im individuellen Gesprächsverlauf erhalten.
+        string request = evidence != null && participant.History.Count == 0
+          ? PromptLoader.Combine(incomingMessage, evidence.Content)
+          : incomingMessage;
+        var (entry, response) = await GenerateEntryAsync(participant, session, round, request, cancellationToken);
 
         session.Entries.Add(entry);
 
+        if(!response.IsComplete)
+        {
+          // Teilantwort inklusive Verbrauch sichern, aber nicht an den Partner weitergeben.
+          session.Status = "Stopped";
+          session.StopReason = $"Incomplete response from {participant.Name}: {response.FinishReason ?? "EMPTY_RESPONSE"}";
+          await _sessionWriter.SaveAsync(session, project, CancellationToken.None);
+          _logger.LogWarning("Dialogue stopped: {Reason}", session.StopReason);
+          break;
+        }
+
         incomingMessage = entry.Content;
 
-        // Persist the response even if cancellation
-        // was requested while receiving the result.
-        await _sessionWriter.SaveAsync(session, CancellationToken.None);
+        // Antwort auch bei einem zwischenzeitlichen Abbruch speichern.
+        await _sessionWriter.SaveAsync(session, project, CancellationToken.None);
 
         MessageReceived?.Invoke(entry);
 
@@ -109,7 +150,7 @@ public sealed class DialogueOrchestrator
           session.MessageCount,
           session.TotalTokens);
 
-        // Stop before sending another API request.
+        // Vor einer weiteren API-Anfrage die Abbruchbedingungen prüfen.
         if(session.TotalTokens >= _options.MaxTotalTokens)
         {
           session.Status = "Stopped";
@@ -152,7 +193,7 @@ public sealed class DialogueOrchestrator
     {
       session.CompletedAt = DateTimeOffset.UtcNow;
 
-      await _sessionWriter.SaveAsync(session, CancellationToken.None);
+      await _sessionWriter.SaveAsync(session, project, CancellationToken.None);
 
       _logger.LogInformation("Dialogue session finished: {Status}", session.Status);
     }
@@ -160,12 +201,14 @@ public sealed class DialogueOrchestrator
     return session;
   }
 
-  private async Task<DialogueParticipant[]> CreateParticipantsAsync(CancellationToken cancellationToken)
+  /// <summary>Erstellt beide Teilnehmer mit demselben Forschungsauftrag und individuellen Rollen-Prompts.</summary>
+  private async Task<DialogueParticipant[]> CreateParticipantsAsync(ResearchProject project, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    var openAiPrompt = await _promptLoader.LoadCombinedAsync("Research.md", "OpenAI.md");
-    var geminiPrompt = await _promptLoader.LoadCombinedAsync("Research.md", "Gemini.md");
+    var research = await _promptLoader.LoadResearchAsync(project, cancellationToken);
+    var openAiPrompt = PromptLoader.Combine(research, await _promptLoader.LoadParticipantAsync("OpenAI.md", cancellationToken));
+    var geminiPrompt = PromptLoader.Combine(research, await _promptLoader.LoadParticipantAsync("Gemini.md", cancellationToken));
 
     var openAi = new DialogueParticipant(_openAi, openAiPrompt);
     var gemini = new DialogueParticipant(_gemini, geminiPrompt);
@@ -178,7 +221,8 @@ public sealed class DialogueOrchestrator
     };
   }
 
-  private async Task<DialogueEntry> GenerateEntryAsync(DialogueParticipant participant, DialogueSession session, int round, string incomingMessage, CancellationToken cancellationToken)
+  /// <summary>Sendet eine Anfrage und erfasst Antwort, Laufzeit und Tokenverbrauch.</summary>
+  private async Task<(DialogueEntry Entry, AiResponse Response)> GenerateEntryAsync(DialogueParticipant participant, DialogueSession session, int round, string incomingMessage, CancellationToken cancellationToken)
   {
     participant.History.Add(new AiMessage(AiRole.User, incomingMessage));
 
@@ -188,17 +232,24 @@ public sealed class DialogueOrchestrator
 
     stopwatch.Stop();
 
-    participant.History.Add(new AiMessage(AiRole.Assistant, response.Content));
+    if(response.IsComplete)
+      participant.History.Add(new AiMessage(AiRole.Assistant, response.Content));
 
-    return new DialogueEntry(
+    // Bestehendes Entry-Modell beibehalten und Teilantworten ausdrücklich kennzeichnen.
+    var content = response.IsComplete ? response.Content :
+      $"[UNVOLLSTÄNDIGE ANTWORT: {response.FinishReason ?? "EMPTY_RESPONSE"}]\n\n" + response.Content;
+
+    var entry = new DialogueEntry(
       Sequence: session.MessageCount + 1,
       Round: round,
       Timestamp: DateTimeOffset.UtcNow,
       Provider: participant.Name,
       Model: response.Model,
-      Content: response.Content,
+      Content: content,
       InputTokens: response.InputTokens,
       OutputTokens: response.OutputTokens,
       DurationSeconds: stopwatch.Elapsed.TotalSeconds);
+
+    return (entry, response);
   }
 }

@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "experiment": "CarryComplexity",
+  "runId": "CarryComplexity_20261213_120250_33d69c4590634fc8a5d34c855c211d90",
+  "createdAtUtc": "2026-12-13T12:02:50.0015794+00:00",
+  "project": {
+    "id": "002-Prime-Factorization",
+    "name": "Prime Factorization Research",
+    "version": "1.0"
+  },
+  "measurementFile": "Experiments/CarryComplexity/CarryComplexity_20261213_120241_00f6b23f347b4387add32d4857473e6c.xlsx",
+  "options": {
+    "minPrime": 2,
+    "maxPrime": 1000,
+    "bases": [
+      3,
+      5,
+      7,
+      9,
+      10
+    ],
+    "includeBalanced": true,
+    "lowCarryThreshold": 2
+  },
+  "result": {
+    "primeCount": 168,
+    "pairCount": 14196,
+    "measurementCount": 127764,
+    "pairsWithCarryFree": 3147,
+    "pairsWithLowCarry": 11044,
+    "bases": [
+      {
+        "radix": 3,
+        "balanced": false,
+        "count": 14196,
+        "meanCarryL1": 14.119399830938292,
+        "meanCarryPerPosition": 1.3942981418256206,
+        "maxCarryL1": "56",
+        "meanTopCarryPerBoundary": 0.8363647036723962,
+        "carryFreeCount": 303,
+        "lowCarryCount": 892,
+        "digitScoreCarryCorrelation": -0.17193664229038874,
+        "carryFreeRate": 0.021344040574809806,
+        "lowCarryRate": 0.06283460129613976
+      },
+      {
+        "radix": 3,
+        "balanced": true,
+        "count": 14196,
+        "meanCarryL1": 3.2340095801634323,
+        "meanCarryPerPosition": 0.30003783140406093,
+        "maxCarryL1": "13",
+        "meanTopCarryPerBoundary": 0.22558819385742407,
+        "carryFreeCount": 815,
+        "lowCarryCount": 5528,
+        "digitScoreCarryCorrelation": 0.12457709243606595,
+        "carryFreeRate": 0.05741053817976895,
+        "lowCarryRate": 0.3894054663285432
+      },
+      {
+        "radix": 5,
+        "balanced": false,
+        "count": 14196,
+        "meanCarryL1": 12.91384897154128,
+        "meanCarryPerPosition": 1.9154470072052476,
+        "maxCarryL1": "53",
+        "meanTopCarryPerBoundary": 1.0005635390250738,
+        "carryFreeCount": 399,
+        "lowCarryCount": 1133,
+        "digitScoreCarryCorrelation": -0.10557643748979455,
+        "carryFreeRate": 0.028106508875739646,
+        "lowCarryRate": 0.07981121442659904
+      },
+      {
+        "radix": 5,
+        "balanced": true,
+        "count": 14196,
+        "meanCarryL1": 3.5681882220343852,
+        "meanCarryPerPosition": 0.5019026989494029,
+        "maxCarryL1": "20",
+        "meanTopCarryPerBoundary": 0.32394101624870814,
+        "carryFreeCount": 818,
+        "lowCarryCount": 4669,
+        "digitScoreCarryCorrelation": 0.0392144189854202,
+        "carryFreeRate": 0.05762186531417301,
+        "lowCarryRate": 0.32889546351084814
+      },
+      {
+        "radix": 7,
+        "balanced": false,
+        "count": 14196,
+        "meanCarryL1": 13.505564947872653,
+        "meanCarryPerPosition": 2.4693793691046433,
+        "maxCarryL1": "46",
+        "meanTopCarryPerBoundary": 1.277284681130833,
+        "carryFreeCount": 225,
+        "lowCarryCount": 767,
+        "digitScoreCarryCorrelation": -0.08660722152450819,
+        "carryFreeRate": 0.01584953508030431,
+        "lowCarryRate": 0.05402930402930403
+      },
+      {
+        "radix": 7,
+        "balanced": true,
+        "count": 14196,
+        "meanCarryL1": 3.9520991828684093,
+        "meanCarryPerPosition": 0.6799338177085439,
+        "maxCarryL1": "20",
+        "meanTopCarryPerBoundary": 0.44624072508688,
+        "carryFreeCount": 515,
+        "lowCarryCount": 3668,
+        "digitScoreCarryCorrelation": -0.011677704799754962,
+        "carryFreeRate": 0.0362778247393632,
+        "lowCarryRate": 0.2583826429980276
+      },
+      {
+        "radix": 9,
+        "balanced": false,
+        "count": 14196,
+        "meanCarryL1": 13.968371372217543,
+        "meanCarryPerPosition": 2.942320606743681,
+        "maxCarryL1": "64",
+        "meanTopCarryPerBoundary": 1.6179675025828923,
+        "carryFreeCount": 294,
+        "lowCarryCount": 1207,
+        "digitScoreCarryCorrelation": -0.047872255972516244,
+        "carryFreeRate": 0.020710059171597635,
+        "lowCarryRate": 0.0850239504085658
+      },
+      {
+        "radix": 9,
+        "balanced": true,
+        "count": 14196,
+        "meanCarryL1": 3.464285714285711,
+        "meanCarryPerPosition": 0.6827627500704401,
+        "maxCarryL1": "15",
+        "meanTopCarryPerBoundary": 0.3939020381328077,
+        "carryFreeCount": 918,
+        "lowCarryCount": 5279,
+        "digitScoreCarryCorrelation": 0.04128990141660239,
+        "carryFreeRate": 0.0646661031276416,
+        "lowCarryRate": 0.3718653141730065
+      },
+      {
+        "radix": 10,
+        "balanced": false,
+        "count": 14196,
+        "meanCarryL1": 17.409974640743837,
+        "meanCarryPerPosition": 3.7869740302432557,
+        "maxCarryL1": "66",
+        "meanTopCarryPerBoundary": 2.377477223631079,
+        "carryFreeCount": 214,
+        "lowCarryCount": 860,
+        "digitScoreCarryCorrelation": -0.023263959676152336,
+        "carryFreeRate": 0.015074668920822766,
+        "lowCarryRate": 0.060580445195829814
+      }
+    ],
+    "comparisons": [
+      {
+        "radix": 3,
+        "better": 13001,
+        "equal": 678,
+        "worse": 517,
+        "count": 14196,
+        "improvementRate": 0.9158213581290504
+      },
+      {
+        "radix": 5,
+        "better": 12600,
+        "equal": 713,
+        "worse": 883,
+        "count": 14196,
+        "improvementRate": 0.8875739644970414
+      },
+      {
+        "radix": 7,
+        "better": 12798,
+        "equal": 664,
+        "worse": 734,
+        "count": 14196,
+        "improvementRate": 0.9015215553677092
+      },
+      {
+        "radix": 9,
+        "better": 12624,
+        "equal": 621,
+        "worse": 951,
+        "count": 14196,
+        "improvementRate": 0.8892645815722738
+      }
+    ],
+    "prediction": {
+      "count": 14196,
+      "optimalHits": 3439,
+      "lowCarryHits": 3968,
+      "lowCarryPossible": 11044,
+      "meanRegret": 3.571076359537898,
+      "randomOptimalRate": 0.15876146645376396,
+      "randomLowCarryRate": 0.18786982248521472,
+      "optimalRate": 0.24225133840518456
+    }
+  },
+  "definitions": {
+    "rateUnit": "fraction_0_to_1",
+    "undefinedCorrelation": "null",
+    "bigIntegerEncoding": "decimal_string",
+    "sampling": "all_unordered_prime_pairs_including_squares"
+  }
+}

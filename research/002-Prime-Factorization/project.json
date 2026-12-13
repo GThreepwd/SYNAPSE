@@ -1,0 +1,11 @@
+{
+  "Id": "002-Prime-Factorization",
+  "Name": "Prime Factorization Research",
+  "Description": "Multi-base and carry complexity analysis",
+  "Version": "1.0",
+  "ResearchPrompt": "Research.md",
+  "InitialMessage": "InitialMessage.md",
+  "DialogueDirectory": "Dialogues",
+  "ExperimentDirectory": "Experiments",
+  "ReportDirectory": "Reports"
+}

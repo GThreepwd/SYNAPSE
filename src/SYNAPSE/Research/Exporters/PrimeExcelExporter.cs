@@ -1,6 +1,10 @@
 ﻿using ClosedXML.Excel;
 
-namespace SYNAPSE.Calc;
+using SYNAPSE.Mathematics;
+using SYNAPSE.Mathematics.NumberTheory;
+using SYNAPSE.Mathematics.NumeralSystems;
+
+namespace SYNAPSE.Research.Exporters;
 
 public static class PrimeExcelExporter
 {
@@ -16,7 +20,7 @@ public static class PrimeExcelExporter
       throw new ArgumentOutOfRangeException(nameof(maxBase));
 
     // HashSet für effiziente Primzahlenerkennung
-    var primes = new HashSet<int>(NumberTools.GetPrimes(n));
+    var primes = new HashSet<int>(PrimeGenerator.GetPrimes(n));
 
     using var workbook = new XLWorkbook();
 
@@ -77,7 +81,7 @@ public static class PrimeExcelExporter
         int dCol = colDelta + i;
 
         // Numerische Darstellung der Basis
-        string value = NumberTools.ToBase(number, radix);
+        string value = BaseConverter.ToBase(number, radix);
 
         // Excel unterstützt maximal 15 signifikante Stellen
         if(value.Length > 15)
@@ -131,8 +135,7 @@ public static class PrimeExcelExporter
     deltaHeader.Style.Font.FontColor = XLColor.White;
 
     // Primzahlenspalte
-    ws.Column(2).Style.Alignment.Horizontal =
-        XLAlignmentHorizontalValues.Center;
+    ws.Column(2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
     // Filter und fixierte Spalten
     ws.RangeUsed().SetAutoFilter();

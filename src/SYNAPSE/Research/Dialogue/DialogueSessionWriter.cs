@@ -1,31 +1,50 @@
-﻿using System.Text;
-using System.Text.Json;
-
 using Microsoft.Extensions.Options;
 
 using SYNAPSE.Configuration;
 using SYNAPSE.Models;
+using SYNAPSE.Research.Projects;
 
-namespace SYNAPSE.Services;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
 
+namespace SYNAPSE.Research.Dialogue;
+
+/// <summary>Speichert Dialogsitzungen als JSON und Markdown im zugehörigen Forschungsprojekt.</summary>
 public sealed class DialogueSessionWriter
 {
   private readonly DialogueOptions _options;
+  private readonly ResearchProjectContext _context;
+  private readonly ConditionalWeakTable<DialogueSession, ResearchProject> _projects = new();
 
   private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-  public DialogueSessionWriter(IOptions<DialogueOptions> options)
+  /// <summary>Initialisiert die Sitzungsablage mit Konfiguration und Projektkontext.</summary>
+  public DialogueSessionWriter(IOptions<DialogueOptions> options, ResearchProjectContext context)
   {
     _options = options.Value;
+    _context = context;
   }
 
+  /// <summary>Ermittelt den Ausgabeordner einer Sitzung anhand ihrer ursprünglichen Projektbindung.</summary>
   public string GetSessionDirectory(DialogueSession session)
   {
-    return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, _options.OutputDirectory, session.Id));
+    var project = _projects.GetValue(session, _ => _context.RequireActiveProject());
+    return ResearchPathResolver.ResolveWithin(project.DialoguePath, session.Id);
   }
 
-  public async Task SaveAsync(DialogueSession session, CancellationToken cancellationToken = default)
+  /// <summary>Speichert eine Sitzung im bereits gebundenen oder aktuell ausgewählten Projekt.</summary>
+  public Task SaveAsync(DialogueSession session, CancellationToken cancellationToken = default)
+    => SaveAsync(session, _projects.GetValue(session, _ => _context.RequireActiveProject()), cancellationToken);
+
+  /// <summary>Bindet eine Sitzung an ihr ursprüngliches Projekt und speichert den aktuellen Stand.</summary>
+  public async Task SaveAsync(DialogueSession session, ResearchProject project, CancellationToken cancellationToken = default)
   {
+    var bound = _projects.GetValue(session, _ => project);
+
+    if(!string.Equals(bound.ProjectDirectory, project.ProjectDirectory, StringComparison.Ordinal))
+      throw new InvalidOperationException("Die Sitzung ist bereits an ein anderes Projekt gebunden.");
+
     if(!_options.SaveTranscript)
       return;
 
@@ -37,11 +56,12 @@ public sealed class DialogueSessionWriter
 
     await WriteFileAsync(Path.Combine(directory, "dialogue.json"), json, cancellationToken);
 
-    var markdown = BuildMarkdown(session);
+    var markdown = BuildMarkdown(session, bound);
 
     await WriteFileAsync(Path.Combine(directory, "dialogue.md"), markdown, cancellationToken);
   }
 
+  /// <summary>Ersetzt eine Datei erst nach vollständigem Schreiben der temporären Datei.</summary>
   private static async Task WriteFileAsync(string path, string content, CancellationToken cancellationToken)
   {
     var temporaryPath = path + ".tmp";
@@ -59,13 +79,15 @@ public sealed class DialogueSessionWriter
     }
   }
 
-  private static string BuildMarkdown(DialogueSession session)
+  /// <summary>Erstellt das lesbare Protokoll mit Projektbezug und Sitzungsstatistik.</summary>
+  private static string BuildMarkdown(DialogueSession session, ResearchProject project)
   {
     var builder = new StringBuilder();
 
     builder.AppendLine("# SYNAPSE – Forschungsdialog");
     builder.AppendLine();
 
+    builder.AppendLine($"- Projekt: `{project.Id}` (Version {project.Version})");
     builder.AppendLine($"- Session: `{session.Id}`");
     builder.AppendLine($"- Start: {session.StartedAt:O}");
     builder.AppendLine($"- Status: {session.Status}");
