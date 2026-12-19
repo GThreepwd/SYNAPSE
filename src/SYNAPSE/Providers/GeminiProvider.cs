@@ -92,11 +92,83 @@ public sealed class GeminiProvider : IAiProvider
 
     var model = Uri.EscapeDataString(_options.Model);
 
+    if(_options.MaxContinuations < 0)
+      throw new ArgumentOutOfRangeException(nameof(GeminiOptions.MaxContinuations));
+
+    var seen = new HashSet<string>(StringComparer.Ordinal);
+    var text = new System.Text.StringBuilder();
+    int? input = 0, output = 0, visible = 0, thinking = 0, total = 0;
+    string? token = null;
+
+    // MaxOutputTokens gilt kumulativ. Der ursprüngliche Verlauf bleibt unverändert.
+    while(true)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      object body = token is null ? payload : new
+      {
+        payload.systemInstruction,
+        payload.contents,
+        payload.generationConfig,
+        continuationToken = token
+      };
+
+      var json = await SendSegmentAsync(model, body, cancellationToken);
+      var part = ParseSegment(json);
+      text.Append(part.Text);
+      checked
+      {
+        input += part.Input;
+        output += part.Output;
+        total += part.Total;
+        visible += part.Visible;
+        thinking += part.Thinking;
+      }
+
+      _logger.LogInformation(
+        "Gemini segment {Segment}: Finish={Reason}, Input={Input}, Visible={Visible}, Thinking={Thinking}, Output={Output}, Total={Total}",
+        seen.Count + 1, part.Reason, part.Input, part.Visible, part.Thinking, part.Output, part.Total);
+
+      var reason = part.Reason;
+
+      if(reason == "CONTINUATION" && _options.AutoContinuation)
+      {
+        token = part.Token;
+
+        if(seen.Count >= _options.MaxContinuations)
+          _logger.LogWarning("Gemini MaxContinuations reached: {Limit}", _options.MaxContinuations);
+        else if(output >= _options.MaxOutputTokens)
+          _logger.LogWarning("Gemini output budget exhausted");
+        else if(string.IsNullOrWhiteSpace(token) || !seen.Add(token))
+          _logger.LogWarning("Missing or repeated Gemini continuation token");
+        else
+          continue;
+      }
+
+      var answer = text.ToString();
+
+      if(reason == "STOP" && string.IsNullOrWhiteSpace(answer))
+        reason = "EMPTY_RESPONSE";
+
+      var result = new AiResponse(answer, part.Model, input, output)
+      {
+        FinishReason = reason,
+        VisibleOutputTokens = visible,
+        ThinkingTokens = thinking,
+        ReportedTotalTokens = total
+      };
+      if(!result.IsComplete)
+        _logger.LogWarning("Gemini returned an incomplete response: {FinishReason}", reason);
+      return result;
+    }
+  }
+
+  private async Task<string> SendSegmentAsync(string model, object body, CancellationToken cancellationToken)
+  {
     using var request = new HttpRequestMessage(HttpMethod.Post, $"models/{model}:generateContent");
 
     request.Headers.Add("x-goog-api-key", _options.ApiKey);
 
-    request.Content = JsonContent.Create(payload);
+    request.Content = JsonContent.Create(body);
 
     _logger.LogInformation("Sending request to {Provider}, model {Model}", Name, _options.Model);
 
@@ -106,31 +178,23 @@ public sealed class GeminiProvider : IAiProvider
 
     if(!response.IsSuccessStatusCode)
     {
-      _logger.LogError("Gemini request failed: HTTP {StatusCode}\n{ResponseBody}", (int)response.StatusCode, json);
+      _logger.LogError("Gemini request failed: HTTP {StatusCode}", (int)response.StatusCode);
 
       throw new HttpRequestException($"Gemini request failed: {response.StatusCode}", null, response.StatusCode);
     }
 
-    var result = ParseResponse(json);
-
-    _logger.LogInformation(
-      "Response received: Finish={FinishReason}, Input={InputTokens}, Visible={VisibleTokens}, Thinking={ThinkingTokens}, Output={OutputTokens}, Total={TotalTokens}",
-      result.FinishReason, result.InputTokens, result.VisibleOutputTokens,
-      result.ThinkingTokens, result.OutputTokens, result.TotalTokens);
-
-    if(!result.IsComplete)
-      _logger.LogWarning("Gemini returned an incomplete response: {FinishReason}", result.FinishReason);
-
-    return result;
+    return json;
   }
 
-  /// <summary>Extrahiert Antworttext, Abschlussgrund und Tokenstatistik unabhängig voneinander.</summary>
-  /// <remarks>Gedanken-Zusammenfassungen werden nicht in den Forschungsdialog übernommen.</remarks>
-  private AiResponse ParseResponse(string json)
+  private sealed record Segment(string Text, string Model, string Reason, string? Token,
+    int? Input, int? Output, int? Visible, int? Thinking, int? Total);
+
+  private Segment ParseSegment(string json)
   {
     using var document = JsonDocument.Parse(json);
     var root = document.RootElement;
-
+    string? token = root.TryGetProperty("continuationToken", out var continuation) &&
+      continuation.ValueKind == JsonValueKind.String ? continuation.GetString() : null;
     int? inputTokens = null, visibleTokens = null, thoughtTokens = null, totalTokens = null;
 
     if(root.TryGetProperty("usageMetadata", out var usage) && usage.ValueKind == JsonValueKind.Object)
@@ -148,11 +212,14 @@ public sealed class GeminiProvider : IAiProvider
     {
       var candidate = candidates[0];
 
+      if(candidate.TryGetProperty("continuationToken", out var next) && next.ValueKind == JsonValueKind.String)
+        token = next.GetString();
+
       reason = candidate.TryGetProperty("finishReason", out var finishReason)
         ? finishReason.GetString() ?? "UNKNOWN" : "UNKNOWN";
 
       if(candidate.TryGetProperty("content", out var content) &&
-         content.TryGetProperty("parts", out var parts) && parts.ValueKind == JsonValueKind.Array)
+         content.ValueKind == JsonValueKind.Object && content.TryGetProperty("parts", out var parts) && parts.ValueKind == JsonValueKind.Array)
       {
         foreach(var part in parts.EnumerateArray())
         {
@@ -176,20 +243,17 @@ public sealed class GeminiProvider : IAiProvider
     else if(thoughtTokens.HasValue && reason == "MAX_TOKENS" && textParts.Count == 0)
       outputTokens = null; // Ohne Gesamtwert bleibt ein fehlender Kandidatenzähler unbekannt.
 
-    var responseText = string.Join(Environment.NewLine, textParts);
-    if(reason == "STOP" && string.IsNullOrWhiteSpace(responseText))
-      reason = "EMPTY_RESPONSE";
+    // Manche reinen Denksegmente enthalten keinen sichtbaren Zähler.
+    if(outputTokens.HasValue && outputTokens == thoughtTokens && textParts.All(string.IsNullOrEmpty))
+      visibleTokens ??= 0;
+    if(outputTokens.HasValue && outputTokens == visibleTokens)
+      thoughtTokens ??= 0;
 
     var model = root.TryGetProperty("modelVersion", out var modelVersion)
       ? modelVersion.GetString() ?? _options.Model : _options.Model;
 
-    return new AiResponse(responseText, model, inputTokens, outputTokens)
-    {
-      FinishReason = reason,
-      VisibleOutputTokens = visibleTokens,
-      ThinkingTokens = thoughtTokens,
-      ReportedTotalTokens = totalTokens
-    };
+    return new Segment(string.Concat(textParts), model, reason, token,
+      inputTokens, outputTokens, visibleTokens, thoughtTokens, totalTokens);
   }
 
   /// <summary>Liest einen nichtnegativen Tokenzähler oder liefert null bei fehlenden Angaben.</summary>

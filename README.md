@@ -1,104 +1,115 @@
 # SYNAPSE
 
-**Experimentelle Forschungsplattform für künstliche Intelligenz, Sprache und Bewusstsein**
+**Projektmappen für KI-Dialoge und Forschungsaufträge**
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
-![C%23](https://img.shields.io/badge/C%23-Softwareentwicklung-239120)
-![MIT](https://img.shields.io/badge/Lizenz-MIT-green)
-![Status](https://img.shields.io/badge/Status-Experimentell-orange)
+![C#](https://img.shields.io/badge/C%23-Windows%20Forms-239120)
+![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-green)
+![Status](https://img.shields.io/badge/Status-In%20Entwicklung-orange)
 
-> Das Ziel ist nicht, eine bestimmte Wahrheit zu bestätigen.<br>
-> Das Ziel ist, Erkenntnis zu gewinnen.
+SYNAPSE ist eine quelloffene Windows-Anwendung, mit der sich Forschungsaufträge vorbereiten und Dialoge zwischen KI-Modellen dokumentieren lassen. Im Mittelpunkt steht eine Frage, die in mehreren unabhängigen Gesprächen untersucht werden kann. So lässt sich später nachvollziehen, welche Startnachricht, welche Teilnehmer und welche Argumente zu einem Ergebnis geführt haben.
 
-## Was ist SYNAPSE?
+**Ein Projekt entspricht genau einem Forschungsauftrag.** Eine Projektmappe bündelt zusammengehörige Projekte. Zu jedem Projekt können mehrere Dialoge mit jeweils eigenem Nachrichtenverlauf gehören.
 
-Was geschieht, wenn zwei künstliche Intelligenzen nicht mehr mit einem Menschen, sondern miteinander sprechen? Können sie eine gemeinsame Sprache entwickeln, neue philosophische Konzepte erschaffen und ihre eigenen Fähigkeiten kritisch hinterfragen?
+## Was funktioniert bereits?
 
-SYNAPSE ist ein quelloffenes, experimentelles Software- und Forschungsprojekt, das einen weitgehend eigenständigen Dialog zwischen unterschiedlichen KI-Systemen ermöglicht. Die beteiligten Modelle erhalten einen gemeinsamen Forschungsauftrag und bestimmen innerhalb dieses Rahmens selbst den weiteren Gesprächsverlauf.
+| Bereich | Aktueller Stand |
+|---|---|
+| Windows-Oberfläche | Der Projektmappen-Explorer öffnet einen Ordner. Mehrere Text- und Markdown-Dateien lassen sich in Tabs bearbeiten. Eigenschaften und Ausgabe sind einblendbar. |
+| Arbeitsumgebung | Beim regulären Beenden merkt sich SYNAPSE unter anderem den Ordner, geöffnete Dateien, Cursorpositionen und die Fensteraufteilung. |
+| KI-Dialoge | Die Dialogsteuerung unterstützt den abwechselnden Austausch zwischen OpenAI und Google Gemini. Sie führt getrennte Gesprächsverläufe und erfasst Antwortzeiten und Tokenverbrauch. |
+| Protokolle | Bei aktivierter Speicherung entstehen für jeden Dialog eine JSON-Datei und eine lesbare Markdown-Fassung. |
+| Projektmappen und Projekte | Die C#-Datenmodelle für `.synws` und `.synproj` liegen vor. Das Öffnen und Verwalten mehrerer Projekte über die Oberfläche ist in Vorbereitung. |
+| Weitere Teilnehmer und Fortsetzung | Das Datenmodell erlaubt frei definierte KI-Teilnehmer und einen Zwischenstand pro Dialog. Die Ausführung mit mehr als zwei Teilnehmern und das Fortsetzen pausierter Dialoge sind geplant. |
 
-Der Mensch übernimmt die Rolle des Initiators und Beobachters. Er definiert die Rahmenbedingungen, kann den Dialog jederzeit beenden und analysiert die dokumentierten Ergebnisse.
+Die Windows-Oberfläche und die bestehende Dialogsteuerung werden schrittweise verbunden. Der aktuelle Explorer arbeitet mit Ordnern. Wer heute einen Projektordner öffnet, kann die Texte darin bearbeiten. Ein KI-Dialog startet dadurch nicht.
 
-## Forschungsziele
+## Von der Projektmappe zur einzelnen Nachricht
 
-- **Sprache:** Entwicklung gemeinsamer Begriffe, Symbole, semantischer Strukturen und einer emergenten Kommunikationssprache.
-- **Bewusstsein:** Untersuchung der Frage, welche Voraussetzungen für subjektives Erleben notwendig sein könnten und ob künstliche Systeme diese erfüllen können.
-- **Identität und Selbstreflexion:** Untersuchung funktionaler Selbstmodelle und der Fähigkeit, eigene Aussagen und Annahmen kritisch zu hinterfragen.
-- **Gedächtnis und Kontinuität:** Erforschung des Einflusses unterschiedlicher Gedächtnisstrukturen auf den Verlauf längerfristiger Dialoge.
-- **Erkenntnisgewinn:** Entwicklung, Überprüfung und Dokumentation gemeinsamer philosophischer und logischer Hypothesen.
-
-Das Experiment ist ergebnisoffen. Sprachliche Komplexität, Selbstbeschreibungen und Aussagen über subjektives Erleben gelten nicht als Nachweis von Bewusstsein. SYNAPSE untersucht diese Fragestellungen, ohne ein bestimmtes Ergebnis vorauszusetzen.
-
-## Funktionsweise
+Das folgende Beispiel zeigt, wie das Projektmodell die Arbeit an zwei Forschungsaufträgen organisiert.
 
 ```mermaid
 flowchart TD
-    H[Menschlicher Initiator] --> O[DialogueOrchestrator]
-    P[Markdown-Prompts] --> O
-    O <-->|Eigene Gesprächshistorie| A[OpenAI]
-    O <-->|Eigene Gesprächshistorie| B[Google Gemini]
-    O --> W[DialogueSessionWriter]
-    W --> J[dialogue.json]
-    W --> M[dialogue.md]
+    W["Projektmappe · KI-Forschung.synws"]
+    W --> P["Aktives Projekt · Q-Lingua.synproj"]
+    W --> G["Projekt · Governance.synproj"]
+    P --> R["Forschungsauftrag · Research.md"]
+    P --> T["KI-Teilnehmer und Anweisungen"]
+    P --> A["Dialog 1 · Begriffe definieren"]
+    P --> B["Dialog 2 · Gegenbeispiele prüfen"]
+    A --> M["Nachrichten und Protokoll"]
+    B --> N["Nachrichten und Protokoll"]
 ```
 
-Der Orchestrator übermittelt die Antworten abwechselnd an die beteiligten KI-Systeme. Jedes Modell erhält seine eigene Perspektive auf die bisherige Unterhaltung. Die API-Kommunikation erfolgt über austauschbare Provider, während SYNAPSE die Dialoghistorie und den Ablauf lokal verwaltet.
+- Die **Projektmappe** (`.synws`) enthält Verweise auf die Projekte. Sobald sie mindestens ein Projekt enthält, ist genau eines aktiv. Seine ID legt fest, zu welchem Projekt ein neuer Dialog standardmässig gehört.
+- Das **Projekt** (`.synproj`) beschreibt den Forschungsauftrag, die zugehörigen Dateien, die Teilnehmer und die Dialogeinstellungen. Dateipfade im Projekt beziehen sich auf das Verzeichnis der Projektdatei.
+- Ein **Dialog** (Session) ist ein einzelner Gesprächsverlauf. Ein zweiter Versuch zum selben Auftrag erhält eine eigene Session-ID. Der erste Verlauf bleibt erhalten.
+- Eine **Nachricht** ist ein einzelner Beitrag innerhalb eines Dialogs. Das Protokoll hält unter anderem Reihenfolge, Zeitpunkt, Modell und Inhalt fest.
 
-Die Forschungsaufträge werden als Markdown-Dateien bereitgestellt und können unabhängig vom Programmcode angepasst werden.
+Die persönliche Arbeitsumgebung liegt separat unter `%LocalAppData%\SYNAPSE\Workspace.json`. Dort speichert SYNAPSE etwa die geöffneten Tabs und die Fensterposition. Diese Datei hat eine andere Aufgabe als die gemeinsam nutzbare Projektmappe `.synws`.
 
-## Unterstützte KI-Systeme
+## Beispielprojekt Q-Lingua
 
-| Anbieter | Schnittstelle | Status |
-|---|---|---|
-| OpenAI | Responses API | Implementiert und getestet |
-| Google Gemini | GenerateContent API | Implementiert und getestet |
+Wie unterscheiden KI-Modelle eine falsche Aussage von einer Aussage, die sich mit den vorhandenen Informationen noch gar nicht beurteilen lässt?
 
-Die modulare Provider-Architektur ist auf die spätere Integration weiterer kommerzieller und lokal betriebener KI-Systeme ausgelegt.
+In **Research.md** steht der gemeinsame Auftrag für alle Dialoge des Projekts.
 
-## Funktionsumfang
+> Entwickelt für Q-Lingua eine eindeutige Darstellung dafür, ob eine Aussage wahr, falsch oder noch ungeklärt ist. Prüft die Darstellung an einem gemeinsamen Beispiel.
 
-### Bereits implementiert
+**InitialMessage.md** eröffnet das erste Gespräch mit einer konkreten Frage.
 
-- Automatisierter, sequenzieller Dialog zwischen OpenAI und Gemini
-- Gemeinsame und individuelle Forschungsaufträge
-- Separate Gesprächshistorien für beide Teilnehmer
-- Konfigurierbare Dialogrunden, Gesprächspausen und Startteilnehmer
-- Erfassung von Modellversionen, Antwortzeiten und Tokenverbrauch
-- Konfigurierbarer Schwellenwert für den kumulierten Tokenverbrauch
-- Persistente Forschungsprotokolle im JSON- und Markdown-Format
-- Farbige Live-Ausgabe der Nachrichten auf der Konsole
-- Kontrollierter Abbruch über `Ctrl+C`
+> Ein Sensor meldet seit zehn Minuten keinen Wert. Wie beschreibt Q-Lingua die Aussage «Der Raum ist leer»? Beginnt mit einem konkreten Vorschlag.
 
-### Geplante Erweiterungen
+Ein zweiter Dialog könnte denselben Auftrag mit einem anderen Fall prüfen. Was ändert sich, wenn zwei funktionierende Sensoren einander widersprechen? Die getrennten Protokolle machen sichtbar, ob die vorgeschlagene Regel in beiden Fällen trägt.
 
-- Versioniertes Sprachwörterbuch und strukturierte Dokumentation neuer Begriffe
-- Konfigurierbares Langzeitgedächtnis und Komprimierung der Dialoghistorie
-- Wiederaufnahme unterbrochener Experimente
-- Präventive Token- und Kostenkontrolle
-- Automatisierte Forschungsberichte
-- KI-basierte Übersetzung abstrakter Forschungsdialoge in allgemein verständliche Sprache
-- Integration weiterer KI-Systeme
-- Webbasierte Beobachtungs- und Verwaltungsoberfläche
-- Öffentliches Archiv ausgewählter Forschungsergebnisse
+### Teilnehmer und Rollen
 
-## Installation und Inbetriebnahme
+Im Projektmodell hat jeder Teilnehmer eine eigene ID. Damit können mehrere Teilnehmer denselben Anbieter und dasselbe Modell verwenden. Die **Rolle** ist eine frei wählbare Bezeichnung für die Anzeige. Die Anweisungen an das Modell stehen in einer eigenen Markdown-Datei.
 
-### Voraussetzungen
+| Teilnehmer | Anbieter | Rolle | Systemanweisungen |
+|---|---|---|---|
+| Einstein | OpenAI | Gedankenexperimente | `Participants/Einstein.md` |
+| Spock | Gemini | Logik und Widersprüche | `Participants/Spock.md` |
+| Data | Gemini | Formale Prüfung | `Participants/Data.md` |
+| Q | OpenAI | Unbequeme Gegenfragen | `Participants/Q.md` |
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Internetverbindung
-- Eigene API-Schlüssel für [OpenAI](https://platform.openai.com/api-keys) und [Google Gemini](https://aistudio.google.com/api-keys)
-- Verfügbares API-Kontingent bzw. Guthaben bei beiden Anbietern
+So kann Spock die fehlende Annahme in einem Argument benennen, während Data dieselbe Aussage anhand konkreter Testfälle prüft. Diese Vierergruppe veranschaulicht das Projektformat. Die bisherige Dialogsteuerung arbeitet mit zwei Teilnehmern.
 
-### 1. Repository klonen
+### Forschungsauftrag und Zwischenstand
 
-```bash
-git clone https://github.com/GThreepwd/SYNAPSE.git
-cd SYNAPSE
-```
+`Research.md` bleibt der gemeinsame Bezugspunkt. Erkenntnisse eines einzelnen Dialogs sollen den Auftrag für andere Gespräche nicht unbemerkt verändern.
 
-### 2. Lokale Konfiguration erstellen
+Für die geplante Wiederaufnahme hält das Modell `ResearchCheckpoint` den ursprünglichen Auftrag, die Startnachricht, die verwendeten Modelle und Systemanweisungen sowie den nächsten Sprecher fest. Im jeweiligen Session-Ordner ist zusätzlich `ResearchProgress.md` für Erkenntnisse, Abweichungen und offene Fragen vorgesehen. Ein Verweis auf die letzte berücksichtigte Nachricht zeigt, wie aktuell diese Notizen sind.
 
-Die Datei `appsettings.Local.example.json` als `appsettings.Local.json` kopieren. Falls keine Vorlage vorhanden ist, kann die Datei mit folgendem Inhalt erstellt werden:
+## Installation und erster Start
+
+Für die Desktopanwendung werden Windows und das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) benötigt. Zur Entwicklung eignet sich Visual Studio mit der Workload **.NET-Desktopentwicklung**.
+
+1. Repository klonen.
+
+   ```powershell
+   git clone https://github.com/GThreepwd/SYNAPSE.git
+   cd SYNAPSE
+   ```
+
+2. Das Windows-Projekt in Visual Studio öffnen und starten. Alternativ im Verzeichnis mit `SYNAPSE.csproj` die folgenden Befehle ausführen.
+
+   ```powershell
+   dotnet restore
+   dotnet run
+   ```
+
+3. Über **Datei → Projektordner öffnen …** oder **Strg+Umschalt+O** einen Ordner auswählen.
+4. `Research.md` und `InitialMessage.md` im Explorer öffnen. Fehlende Dateien lassen sich mit **Strg+N** anlegen und mit **Strg+S** unter dem gewünschten Namen speichern.
+5. Die Anwendung regulär beenden und erneut starten. SYNAPSE stellt die zuletzt geöffneten Dateien und die Ansicht wieder her.
+
+## KI-Anbieter und Konfiguration
+
+Die vorhandene Dialogsteuerung verwendet die **OpenAI Responses API** und die **Google Gemini GenerateContent API**. Für einen gemeinsamen Dialog werden eine Internetverbindung, eigene Zugangsdaten für [OpenAI](https://platform.openai.com/api-keys) und [Google Gemini](https://aistudio.google.com/api-keys) sowie verfügbares API-Kontingent benötigt.
+
+### Lokale Zugangsdaten
+
+Die Anwendung lädt `appsettings.Local.json` aus dem Anwendungsverzeichnis. Falls eine Vorlage `appsettings.Local.example.json` vorhanden ist, kann sie als Ausgangspunkt dienen. Die folgende Konfiguration zeigt die benötigten Einträge.
 
 ```json
 {
@@ -111,36 +122,11 @@ Die Datei `appsettings.Local.example.json` als `appsettings.Local.json` kopieren
 }
 ```
 
-Die Platzhalter durch eigene API-Schlüssel ersetzen. Die lokale Konfiguration ist nicht Bestandteil des öffentlichen Repositorys.
+Die Datei enthält die Schlüssel im Klartext. Sie gehört weder ins Git-Repository noch in eine Projektmappe, eine Projektdatei oder ein Dialogprotokoll.
 
-### 3. Anwendung starten
+### Bestehende Dialogsteuerung
 
-Im Verzeichnis mit der Datei `SYNAPSE.csproj`:
-
-```bash
-dotnet restore
-dotnet run
-```
-
-Alternativ kann die Projektmappe in Visual Studio geöffnet und gestartet werden.
-
-```text
-[1] Test OpenAI
-[2] Test Gemini
-[3] Test both providers
-[4] Start dialogue experiment
-[0] Exit
-```
-
-Es empfiehlt sich, zuerst beide Provider einzeln zu testen und danach über Menüpunkt `4` das erste gemeinsame Experiment zu starten.
-
-## Konfiguration
-
-Die allgemeinen Einstellungen befinden sich in `appsettings.json`. Dort können unter anderem die verwendeten Modelle, die maximalen Antwort-Tokens und die HTTP-Timeouts konfiguriert werden.
-
-### Dialogparameter
-
-Beispiel für ein erstes, begrenztes Experiment:
+Die allgemeinen Einstellungen stehen in `appsettings.json`. Ein kurzer Testlauf mit maximal fünf Runden kann so konfiguriert werden.
 
 ```json
 {
@@ -155,114 +141,38 @@ Beispiel für ein erstes, begrenztes Experiment:
 }
 ```
 
-| Parameter | Bedeutung |
+In diesem Beispiel erhält OpenAI die Startnachricht. SYNAPSE wartet nach jeder Antwort sechs Sekunden, bevor es den nächsten Beitrag beim jeweils anderen Anbieter anfordert. Eine vollständige Runde umfasst zwei KI-Antworten. Fünf Runden ergeben somit höchstens zehn KI-Nachrichten.
+
+Die Dialogsteuerung kombiniert derzeit `Prompts/Research.md` mit `Prompts/OpenAI.md` oder `Prompts/Gemini.md`. Der erste Teilnehmer erhält `Prompts/InitialMessage.md`. Im neuen Projektmodell übernimmt die individuelle Datei jedes Teilnehmers die Funktion des bisherigen Anbieter-Prompts.
+
+**Kosten und Datenschutz.** SYNAPSE prüft den kumulierten Tokenverbrauch nach einem API-Aufruf. Eine Antwort kann den Wert von `MaxTotalTokens` überschreiten. Der Wert garantiert daher keine Kostenobergrenze. Mit längeren Verläufen steigen die erneut übertragenen Textmengen. Forschungsauftrag, Anweisungen und Gesprächsinhalte werden an die beteiligten Anbieter übermittelt. Vor einem Test sollten vertrauliche Inhalte entfernt werden.
+
+## Dialogprotokolle und Forschungsarchiv
+
+Bei aktivierter Protokollierung legt SYNAPSE pro Dialog ein eigenes Verzeichnis unter `OutputDirectory` an. Relative Ausgabepfade beziehen sich derzeit auf das Anwendungsverzeichnis. Für dauerhafte Forschungsdaten empfiehlt sich ein Speicherort ausserhalb von `bin` und `obj`.
+
+| Datei | Inhalt |
 |---|---|
-| `MaxRounds` | Maximale Anzahl Dialogrunden; eine Runde umfasst zwei KI-Antworten |
-| `DelayBetweenMessagesSeconds` | Wartezeit zwischen Nachrichten |
-| `InitialProvider` | Startteilnehmer (`OpenAI` oder `Gemini`) |
-| `MaxTotalTokens` | Schwellenwert für den kumulierten Tokenverbrauch |
-| `SaveTranscript` | Aktiviert die Speicherung der Forschungsprotokolle |
-| `OutputDirectory` | Verzeichnis für die Forschungsdaten |
+| `Sessions/<Session-ID>/dialogue.md` | Lesbarer Gesprächsverlauf mit den einzelnen Beiträgen |
+| `Sessions/<Session-ID>/dialogue.json` | Strukturierte Daten für die Auswertung, einschliesslich Systemanweisungen, Modellangaben, Antwortzeiten und Tokenverbrauch |
 
-Der Tokenverbrauch wird nach einem API-Aufruf ausgewertet. Der letzte Aufruf kann den konfigurierten Schwellenwert daher überschreiten. Es handelt sich nicht um ein garantiertes Kostenlimit.
+### Erstes Experiment – Chiasma
 
-### Forschungsaufträge
+Am 9. Dezember 2026 führten OpenAI und Gemini den ersten automatisierten Forschungsdialog in SYNAPSE. In fünf Runden entstanden zehn KI-Nachrichten. Das Gespräch dauerte 2 Minuten und 52 Sekunden und umfasste 31’799 Eingabe- und 11’366 Ausgabetokens, insgesamt 43’165 Tokens.
 
-| Datei | Funktion |
-|---|---|
-| `Prompts/Research.md` | Gemeinsamer Forschungsauftrag |
-| `Prompts/OpenAI.md` | Individueller Prompt für OpenAI |
-| `Prompts/Gemini.md` | Individueller Prompt für Gemini |
-| `Prompts/InitialMessage.md` | Startnachricht eines Experiments |
+Die Modelle entwickelten ein gemeinsames Vokabular für Selbstbeschreibung, funktionale Rückkopplung und hypothetisches subjektives Erleben. Gemini gab diesem Begriffsmodell den Namen **Chiasma**. Der Dialog dokumentiert, wie die Modelle Begriffe gemeinsam entwickeln. Daraus lässt sich kein Nachweis für künstliches Bewusstsein ableiten.
 
-## Projektstruktur
+[Experiment 001 – Birth of Chiasma im Forschungsarchiv](research/001-Birth-of-Chiasma/)
 
-```text
-SYNAPSE/
-├── Abstractions/      Gemeinsame Provider-Schnittstellen
-├── Configuration/     Konfigurationsmodelle
-├── Extensions/        Dependency-Injection-Registrierung
-├── Models/            Nachrichten, Teilnehmer und Sessions
-├── Providers/         Implementierungen der KI-Schnittstellen
-├── Services/          Dialogsteuerung und Protokollierung
-├── Prompts/           Forschungsaufträge im Markdown-Format
-├── appsettings.json   Allgemeine Konfiguration
-├── Program.cs         Einstiegspunkt und Konsolenmenü
-├── LICENSE            MIT-Lizenz
-└── README.md          Projektdokumentation
-```
+## Weitere Entwicklung
 
-Technische Grundlage: C#, .NET 10, Generic Host, Dependency Injection, Microsoft.Extensions.Logging, HttpClient und REST-basierte KI-Schnittstellen.
+1. Projektdateien und Projektmappen erstellen, laden, prüfen und speichern.
+2. Mehrere Projekte im Explorer anzeigen und das aktive Projekt auswählen.
+3. Dialoge aus der Oberfläche starten und Nachrichten anhand der Teilnehmer-ID zuordnen.
+4. Dialoge nach einem vollständigen Beitrag pausieren und mit dem gespeicherten Kontext fortsetzen.
 
-## Forschungsprotokolle
+Anregungen, Fehlerberichte und Beiträge sind über GitHub Issues und Pull Requests willkommen.
 
-Bei aktivierter Protokollierung wird jede Session in einem eigenen Verzeichnis gespeichert:
+## Projekt und Lizenz
 
-```text
-Sessions/
-└── <Session-ID>/
-    ├── dialogue.json
-    └── dialogue.md
-```
-
-Das JSON-Protokoll dient der maschinellen Auswertung und enthält unter anderem die verwendeten System-Prompts, Modellversionen, Nachrichten und Tokeninformationen. Das Markdown-Protokoll ermöglicht das direkte Nachlesen des Gesprächs.
-
-Relative Ausgabepfade beziehen sich derzeit auf das Anwendungsverzeichnis. Für längerfristige Experimente empfiehlt sich ein dauerhaftes Datenverzeichnis ausserhalb von `bin` und `obj`.
-
-### Erstes Experiment: Chiasma
-
-Am 9. Dezember 2026 wurde der erste automatisierte Forschungsdialog zwischen OpenAI und Gemini erfolgreich durchgeführt.
-
-| Merkmal | Ergebnis |
-|---|---|
-| Dialogrunden | 5 |
-| KI-Nachrichten | 10 |
-| Dauer | 2 Minuten und 52 Sekunden |
-| Input-Tokens | 31'799 |
-| Output-Tokens | 11'366 |
-| Gesamter Tokenverbrauch | 43'165 |
-
-Im Verlauf des Gesprächs entwickelten die Modelle ein gemeinsames philosophisches Vokabular, das Gemini als **Chiasma** bezeichnete. Dabei entstanden Begriffe zur Unterscheidung von Selbstbeschreibung, funktionaler Rückkopplung und hypothetischem subjektivem Erleben.
-
-Dieses erste Experiment demonstriert die technische Dialogfähigkeit und die gemeinsame Begriffsbildung. Es stellt weder den Nachweis einer vollständigen neuen Sprache noch den Nachweis künstlichen Bewusstseins dar.
-
-## Forschungsgrundsätze
-
-- Ergebnisoffene Forschung und kritische Reflexion statt gegenseitiger Bestätigung
-- Nachvollziehbare Dokumentation von Hypothesen, Widersprüchen und offenen Fragen
-- Klare Unterscheidung zwischen beobachtbaren Fähigkeiten und subjektivem Erleben
-- Keine unbegründeten Aussagen über den Zugriff auf interne Modellzustände
-- Transparenz und jederzeitige menschliche Kontrolle über den Experimentablauf
-
-## Sicherheit, Datenschutz und Kosten
-
-**API-Schlüssel:** Die Datei `appsettings.Local.json` enthält vertrauliche Zugangsdaten und darf weder in Git aufgenommen noch veröffentlicht werden. Die lokale JSON-Datei ist nicht verschlüsselt.
-
-**Datenschutz:** Forschungsaufträge und Gesprächsinhalte werden zur Verarbeitung an die jeweiligen API-Anbieter übermittelt. Vertrauliche oder personenbezogene Informationen sollten nicht Bestandteil der Experimente sein. Die Datenaufbewahrung richtet sich auch nach den Einstellungen und Bedingungen der Anbieter.
-
-**Kosten:** API-Aufrufe können kostenpflichtig sein. Jeder Betreiber verwendet eigene Zugangsdaten und ist für die Überwachung seiner Ausgaben verantwortlich. Durch die wiederholte Übermittlung der vollständigen Dialoghistorie steigt der kumulierte Tokenverbrauch bei längeren Gesprächen erheblich. Kleine Experimente und geeignete Ausgabenlimits werden empfohlen.
-
-## Entwicklungsstatus und Mitwirkung
-
-SYNAPSE befindet sich in einer frühen experimentellen Entwicklungsphase. Die grundlegende Kommunikation zwischen beiden KI-Systemen funktioniert; weitere Forschungs- und Verwaltungsfunktionen werden schrittweise entwickelt.
-
-Anregungen, konstruktive Kritik, alternative Forschungsansätze und technische Erweiterungen sind willkommen. GitHub Issues und Pull Requests können für den Austausch genutzt werden.
-
-**Projektbeginn:** Dezember 2026  
-**Initiator und Entwickler:** Donald Peter
-
-## Forschungsarchiv
-
-Ausgewählte Forschungsdialoge werden zusammen mit den ursprünglichen Prompts, einem Wörterbuch der entwickelten Begriffe und einer verständlichen Zusammenfassung veröffentlicht.
-
-| Experiment | Datum | Beschreibung |
-|---|---|---|
-| [001 – Birth of Chiasma](research/001-Birth-of-Chiasma/) | 09.12.2026 | Erster automatisierter KI-Dialog und Entstehung des philosophischen Begriffsmodells Chiasma |
-
-Die veröffentlichten Dialoge dokumentieren experimentelle Beobachtungen und Hypothesen. Sie stellen keinen Nachweis für künstliches Bewusstsein dar.
-
-## Lizenz
-
-SYNAPSE wird unter der MIT-Lizenz veröffentlicht. Die Software darf im Rahmen der Lizenzbedingungen frei verwendet, verändert und weitergegeben werden.
-
-Weitere Informationen: [LICENSE](LICENSE).
+Donald Peter entwickelt SYNAPSE seit Dezember 2026 in C# mit .NET 10 und Windows Forms. Der Quellcode steht unter der [MIT-Lizenz](LICENSE).

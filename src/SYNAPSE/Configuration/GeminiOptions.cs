@@ -12,8 +12,14 @@ public sealed class GeminiOptions
   /// <summary>Modell-ID der Gemini API.</summary>
   public string Model { get; set; } = "gemini-3.8-flash";
 
-  /// <summary>Maximales Ausgabebudget pro Anfrage; bei Thinking-Modellen inklusive interner Denktokens.</summary>
+  /// <summary>Maximales Ausgabebudget pro Antwort über alle Segmente; bei Thinking-Modellen inklusive interner Denktokens.</summary>
   public int MaxOutputTokens { get; set; } = 4096;
+
+  /// <summary>Bei CONTINUATION automatisch weitere Segmente abrufen.</summary>
+  public bool AutoContinuation { get; set; } = false;
+
+  /// <summary>Maximale Anzahl zusätzlicher Anfragen pro Antwort. Null deaktiviert die Fortsetzung.</summary>
+  public int MaxContinuations { get; set; } = 5;
 
   /// <summary>HTTP-Zeitlimit in Sekunden.</summary>
   public int TimeoutSeconds { get; set; } = 180;

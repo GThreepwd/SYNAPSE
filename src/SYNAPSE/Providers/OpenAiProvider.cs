@@ -37,14 +37,14 @@ public sealed class OpenAiProvider : IAiProvider
     if(messages.Count == 0)
       throw new ArgumentException("At least one message is required.", nameof(messages));
 
-    var payload = new
+    var payload = new Dictionary<string, object>
     {
-      model = _options.Model,
-      instructions = systemPrompt,
-      max_output_tokens = _options.MaxOutputTokens,
-      store = false,
+      ["model"] = _options.Model,
+      ["instructions"] = systemPrompt,
+      ["max_output_tokens"] = _options.MaxOutputTokens,
+      ["store"] = false,
 
-      input = messages.Select(message => new
+      ["input"] = messages.Select(message => new
       {
         role = message.Role switch
         {
@@ -59,13 +59,26 @@ public sealed class OpenAiProvider : IAiProvider
       }).ToArray()
     };
 
+    var effort = _options.ReasoningEffort?.Trim().ToLowerInvariant();
+    if(!string.IsNullOrEmpty(effort))
+    {
+      // Die verfügbaren Stufen hängen vom gewählten Modell ab.
+      if(effort is not ("none" or "minimal" or "low" or "medium" or "high" or "xhigh" or "max") ||
+         (_options.Model.StartsWith("gpt-6.3-astra", StringComparison.OrdinalIgnoreCase) &&
+          effort is "none" or "minimal"))
+        throw new ArgumentException($"Ungültiger Wert für OpenAI:ReasoningEffort für {_options.Model}: {effort}");
+
+      payload["reasoning"] = new { effort };
+    }
+
     using var request = new HttpRequestMessage(HttpMethod.Post, "responses");
 
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
 
     request.Content = JsonContent.Create(payload);
 
-    _logger.LogInformation("Sending request to {Provider}, model {Model}", Name, _options.Model);
+    _logger.LogInformation("Sending request to {Provider}, model {Model}, ReasoningEffort={Effort}",
+      Name, _options.Model, string.IsNullOrEmpty(effort) ? "default" : effort);
 
     using var response = await _httpClient.SendAsync(request, cancellationToken);
 
