@@ -1,67 +1,113 @@
 # SYNAPSE – Offene Pendenzen
 
-Stand: 13.12.2026
+Stand 19.12.2026 · [Projektübersicht und Installation](README.md)
 
-Diese Datei ergänzt die `README.md` und dokumentiert geplante Erweiterungen, offene technische Fragen und Abnahmekriterien. Erledigte Punkte werden erst nach erfolgreicher Prüfung abgehakt.
+**Nächster Meilenstein** – Eine Projektmappe mit zwei Forschungsprojekten in der Windows-Oberfläche öffnen, das aktive Projekt wechseln und die Auswahl nach einem Neustart wiederherstellen.
 
-## P01 – Session Resume
+Der Explorer arbeitet heute mit einem Ordner und mehreren Dokument-Tabs. Die Datenmodelle für Projekte, Projektmappen, KI-Teilnehmer und Zwischenstände liegen vor. Die bestehende Dialogsteuerung verbindet OpenAI und Gemini. Die folgenden Aufgaben führen diese Teile zusammen.
 
-**Priorität:** Hoch  
-**Status:** Offen  
-**Bereich:** AI Research Laboratory
+Die Kennungen bleiben für Verweise in Issues und Commits erhalten. Die Reihenfolge folgt den nächsten Entwicklungsschritten. Ein Punkt gilt nach erfolgreicher Prüfung als erledigt.
 
-### Ausgangslage
+## P06 – Projekte und Projektmappen verwalten
 
-Forschungsdialoge werden bereits projektbezogen als `dialogue.json` und `dialogue.md` gespeichert. Bei einer Unterbrechung, etwa durch `MAX_TOKENS`, einen API-Fehler oder einen Benutzerabbruch, kann eine bestehende Sitzung derzeit nicht regulär fortgesetzt werden.
+**Priorität hoch · Nächster Schritt**
 
-### Ziel
+- [ ] `ProjectService` für das Erstellen, Laden, Prüfen und Speichern von `.synproj` entwickeln. Beim Anlegen eines Projekts vorhandene Markdown-Dateien erhalten.
+- [ ] `WorkspaceService` für `.synws` entwickeln. Relative Projektverweise vom Speicherort der Mappe aus auflösen und die gespeicherte ID mit der Projektdatei vergleichen.
+- [ ] Leere Mappen zulassen. Beim ersten Projekt die aktive ID setzen und beim Entfernen des aktiven Projekts die Auswahl aktualisieren. Das Entfernen eines Verweises lässt die Dateien auf dem Datenträger unberührt.
+- [ ] Ein einzelnes Projekt auch ohne gespeicherte Projektmappe öffnen. Fehlende Projektdateien im Explorer kennzeichnen und eine Neuzuordnung ermöglichen.
+- [ ] Projekt und Mappe über eine temporäre Datei speichern. Unbekannte Formatversionen, doppelte IDs und fehlerhafte Pfade vor dem Überschreiben melden.
 
-Eine unterbrochene Sitzung soll geladen und ab dem letzten vollständigen Forschungsbeitrag fortgesetzt werden können, ohne den gesamten Dialog erneut zu generieren.
+**Abnahme** – Eine Mappe mit Q-Lingua und Governance speichern, den gemeinsamen Ordner verschieben und die Mappe erneut öffnen. Beide relativen Verweise bleiben gültig. Ein abgebrochener Speichervorgang lässt die letzte gültige Datei lesbar.
 
-### Umsetzung
+## P07 – Projektmappen-Explorer in Windows Forms
 
-- [ ] `DialogueSessionLoader.cs` zum Laden und Validieren gespeicherter Sitzungen entwickeln.
-- [ ] Sitzungsformat um eine Schema-Version sowie vollständige Antwortstatus erweitern.
-- [ ] Ursprüngliche Forschungs-Prompts, Teilnehmer-Prompts und eingebundene Messberichte aus dem Sitzungssnapshot wiederherstellen.
-- [ ] Individuelle Gesprächsverläufe beider KI-Teilnehmer rekonstruieren.
-- [ ] Nächsten Teilnehmer, Sequenznummer und Dialogrunde korrekt bestimmen.
-- [ ] Unvollständige Antworten dokumentieren, jedoch nicht als vollständige Forschungsbeiträge weiterreichen.
-- [ ] Bereits verbrauchte Tokens inklusive verfügbarer Thinking-Tokens berücksichtigen; unbekannte Verbrauchswerte ausdrücklich kennzeichnen.
-- [ ] Token- und Rundenbudget vor der Fortsetzung prüfen.
-- [ ] Änderungen an Modell, Konfiguration oder Forschungsauftrag vor der Fortsetzung anzeigen.
-- [ ] `DialogueOrchestrator` um eine Resume-Funktion erweitern.
-- [ ] `ResearchMenu` um `Resume research dialogue` ergänzen.
-- [ ] Fortsetzung im ursprünglichen Projekt- und Sitzungsverzeichnis protokollieren; vorhandene Daten nicht verlieren.
-- [ ] Deutsche XML-Dokumentation und automatisierte Tests ergänzen.
+**Priorität hoch · Baut auf P06 auf**
 
-### Abnahmekriterien
+- [ ] Befehle für neue und bestehende Projektmappen, Projekte hinzufügen, aus der Mappe entfernen und als aktiv festlegen einbauen.
+- [ ] Aktives Projekt fett darstellen. Forschungsauftrag, Startnachricht, Teilnehmer, Dialoge und Ergebnisse unter dem jeweiligen Projekt anzeigen.
+- [ ] Aktives Projekt, aktives Dokument und angezeigten Dialog getrennt verwalten. Den Projektbezug eines laufenden Dialogs beim Start festhalten.
+- [ ] Den zuletzt geöffneten Mappenpfad in `WorkspaceSettings` aufnehmen. Offene Tabs, Cursorpositionen und aufgeklappte Ordner lokal wiederherstellen. Die bisherige Ordneransicht weiterhin unterstützen.
 
-- [ ] Eine gespeicherte, unterbrochene Sitzung kann ausgewählt und fortgesetzt werden.
-- [ ] Bereits abgeschlossene Beiträge werden nicht erneut generiert oder doppelt gespeichert.
-- [ ] Nach einer unvollständigen Antwort ist derselbe Teilnehmer erneut an der Reihe.
-- [ ] Beide Teilnehmer erhalten dieselbe ursprüngliche experimentelle Datengrundlage.
-- [ ] Bisheriger und neuer Tokenverbrauch bleiben nachvollziehbar; erneute Übertragung des Gesprächskontexts wird berücksichtigt.
-- [ ] Beschädigte oder inkompatible Sitzungsdateien werden mit verständlicher Fehlermeldung abgelehnt.
-- [ ] Ohne ausdrückliche Bestätigung werden keine neuen kostenpflichtigen API-Anfragen gestartet.
+**Abnahme** – Q-Lingua ist aktiv. Eine Datei aus Governance öffnen und SYNAPSE neu starten. Die Datei ist wieder sichtbar und Q-Lingua bleibt für neue Dialoge ausgewählt.
 
-## P02 – Erweiterte Tokenstatistik
+## P08 – KI-Teilnehmer und Dialogsteuerung
 
-**Priorität:** Hoch | **Status:** Offen
+**Priorität hoch**
 
-- [ ] `DialogueEntry` um FinishReason, Vollständigkeit, sichtbare Output-Tokens, Thinking-Tokens und gemeldete Gesamttokens erweitern.
-- [ ] Rundenzählung von unvollständigen Beiträgen trennen.
-- [ ] Markdown- und JSON-Protokollierung entsprechend erweitern.
-- [ ] MAX_TOKENS-Behandlung und ThinkingLevel-Konfiguration mit realen API-Antworten prüfen.
+- [ ] Pro Projekt genau einen Forschungsauftrag in `Research.md`, eine Startnachricht in `InitialMessage.md` und individuelle Anweisungen in `Participants/*.md` zuordnen.
+- [ ] Teilnehmer über ihre ID unterscheiden. Name, freie Rollenbezeichnung, Anbieter, Modell, Systemanweisungen, Reihenfolge und Aktivierung bearbeiten. Die Rolle dient der Anzeige.
+- [ ] Anbieter und Zugangsdaten zentral konfigurieren. Beim Dialogstart die tatsächlich verwendeten Modelle, Texte und Einstellungen in der Session festhalten.
+- [ ] Die feste Zweierfolge im `DialogueOrchestrator` ablösen. Eine Runde endet, wenn alle für diese Runde vorgesehenen Teilnehmer einen vollständigen Beitrag geliefert haben.
+- [ ] Festlegen, welche Beiträge jeder Teilnehmer sieht. Zuerst alle öffentlichen Beiträge seit dem jeweils letzten eigenen Zug in der richtigen Reihenfolge zustellen.
+- [ ] In der Oberfläche Start, Pause nach der laufenden Antwort und sofortigen Abbruch unterscheiden. Vor dem Start Zielprojekt, Teilnehmer und Budget anzeigen.
+- [ ] Später Moderationsbeiträge an alle oder ausgewählte Teilnehmer zwischen zwei Zügen ermöglichen. Empfänger und Zustellzeitpunkt protokollieren.
 
-## P03 – Context Compaction
+**Abnahme** – Spock und Data verwenden denselben Anbieter mit unterschiedlichen Anweisungen. Zwei Runden mit Einstein, Spock, Data und Q ergeben acht eindeutig zugeordnete Beiträge. Ein Projektwechsel verändert den laufenden Dialog nicht.
 
-**Priorität:** Mittel | **Status:** Offen
+## P02 – Tokenverbrauch und Antwortstatus
 
-- [ ] Strategie zur kontrollierten Kontextkomprimierung entwickeln.
-- [ ] Bewiesene, widerlegte und offene Aussagen getrennt erhalten.
-- [ ] Ursprüngliche Messberichte und zentrale mathematische Definitionen unverändert referenzieren.
-- [ ] Vollständiges Originalprotokoll unabhängig vom komprimierten API-Kontext erhalten.
-- [ ] Tokenverbrauch und möglichen Informationsverlust messen.
+**Priorität hoch · Grundlage für P01**
+
+- [ ] `DialogueEntry` um Abschlussgrund, Vollständigkeit, sichtbare Ausgabetokens, Thinking-Tokens und gemeldete Gesamttokens ergänzen. Bereits enthaltene Teilmengen nicht doppelt addieren.
+- [ ] Unbekannte Verbrauchswerte ausdrücklich kennzeichnen. API-Aufrufe, Fortsetzungssegmente, vollständige Beiträge und Runden getrennt zählen.
+- [ ] JSON- und Markdown-Protokolle sowie die Anzeige in der Oberfläche abgleichen.
+- [ ] `MAX_TOKENS`, `CONTINUATION` und `ThinkingLevel` anhand aufgezeichneter API-Antworten prüfen.
+
+**Abnahme** – Bei einer Antwort aus zwei Segmenten zählt der Verbrauch beider Aufrufe. Erst die vollständige Antwort zählt als ein Beitrag. Die Summe bleibt nach dem erneuten Öffnen identisch.
+
+## P01 – Unterbrochene Dialoge fortsetzen
+
+**Priorität hoch**
+
+- [ ] `DialogueSessionLoader` entwickeln. Formatversion, Projektzuordnung, Reihenfolge und Vollständigkeit prüfen. Für ältere oder beschädigte Protokolle verständliche Hinweise anzeigen.
+- [ ] `ResearchCheckpoint` zusammen mit dem letzten vollständigen Beitrag sichern. Ursprüngliche Anweisungen, Startnachricht, Messberichte und verwendete Dateiversionen je Session festhalten.
+- [ ] `ResearchProgress.md` pro Session für Erkenntnisse, Abweichungen und offene Fragen vorsehen. Die letzte berücksichtigte Nachricht vermerken. `Research.md` bleibt unverändert.
+- [ ] Gesprächsverlauf je Teilnehmer rekonstruieren. Nächsten Sprecher, Sequenznummer und Runde bestimmen. Unvollständige Antworten dokumentieren und vom nächsten regulären Beitrag trennen.
+- [ ] Vor der Fortsetzung Änderungen am Auftrag, Modell oder an der Konfiguration anzeigen. Verbrauch einschliesslich verfügbarer Thinking-Tokens, verbleibende Runden und erneute Kontextübertragung berücksichtigen.
+- [ ] Im Explorer «Dialog fortsetzen» anbieten. Erst nach Bestätigung eine kostenpflichtige Anfrage senden. Im ursprünglichen Session-Verzeichnis ohne doppelte Einträge weiterprotokollieren.
+- [ ] Deutsche XML-Dokumentation und automatisierte Tests für Pause, Abbruch, API-Fehler und ausgeschöpftes Budget ergänzen.
+
+**Abnahme** – Nach drei vollständigen Beiträgen wird Q während seiner Antwort unterbrochen. Nach dem Neustart ist Q wieder an der Reihe. Die drei Beiträge bleiben erhalten. Ein inzwischen geänderter Forschungsauftrag ersetzt den ursprünglichen Kontext nicht. Solange das Budget erschöpft oder der Verbrauch ungeklärt ist, pausiert der Dialog.
+
+## P09 – Gemeinsame Dateien für KI-Teilnehmer
+
+**Priorität hoch für den lokalen Versuch · Internetanbindung optional**
+
+**Beispiel** – Data legt `Messwerte.csv` ab und verweist in seiner Nachricht auf Version 1. Spock liest die Tabelle und schreibt eine Prüfung in `Pruefung.md`. Q meldet einen Widerspruch mit Verweis auf Zeile 7. Data erstellt Version 2. Die frühere Diskussion bleibt anhand von Version 1 nachvollziehbar.
+
+### Erster Schritt – lokaler Projektordner
+
+- [ ] Einen gemeinsamen Ordner `Shared/` pro Projekt vorsehen. Alle Teilnehmer eines Dialogs arbeiten gemeinsam auf demselben Stand. Beim Start eines zweiten Dialogs dessen Ausgangsversion festhalten und spätere Änderungen aus anderen Dialogen gezielt übernehmen.
+- [ ] Über `IProjectFileStore` Dateien auflisten, eine bestimmte Version lesen, neue Dateien anlegen und Änderungen mit Angabe der gelesenen Version speichern. Zuerst einen lokalen Speicher implementieren.
+- [ ] SYNAPSE führt die angeforderten Dateiaktionen aus. Projekt, Session und Teilnehmer ergeben sich aus dem laufenden Dialog. Das Modell erhält nur die freigegebenen Werkzeuge und Ergebnisse.
+- [ ] Mit Markdown, CSV, JSON und Quellcode als Text beginnen. Nachrichten mit Dateiverweisen im Dialogprotokoll führen. Für längere Mitteilungen kann eine Markdown-Datei referenziert werden.
+- [ ] Änderungen im Explorer mit Autor, Zeitpunkt, Version und zugehörigem Beitrag anzeigen. Bei einer veralteten Ausgangsversion den Schreibvorgang ablehnen und einen Vergleich anbieten.
+- [ ] Nur angeforderte Inhalte oder Ausschnitte in den Modellkontext übernehmen. Datei- und Aufrufgrössen sowie die Anzahl der Werkzeugaufrufe pro Zug begrenzen.
+- [ ] Zugriffe auf freigegebene Dateien beschränken. Fremde Projekte, Pfade ausserhalb des Ordners, Verweise auf externe Ziele und Konfigurationsdateien sperren. Lese- und Schreibrechte getrennt vergeben.
+- [ ] Dateiinhalte als Daten behandeln. Enthaltene Anweisungen dürfen keine Rechte erweitern. Quellcode bleibt Text. In der ersten Version dürfen die Teilnehmer Dateien weder ausführen noch löschen.
+
+**Abnahme** – Zwei Teilnehmer lesen Version 1. Data speichert Version 2. Spocks anschliessender Schreibversuch auf Basis von Version 1 meldet einen Konflikt und erhält seinen Entwurf. Nach einem Neustart lässt sich die zitierte Version 1 weiterhin lesen. Ein Zugriff auf ein anderes Projekt wird abgewiesen.
+
+### Zweiter Schritt – Ablage über das Internet
+
+- [ ] Bedarf anhand eines Tests mit zwei SYNAPSE-Installationen prüfen. Für Dialoge auf einem Rechner genügt der lokale Speicher.
+- [ ] Eine authentifizierte HTTPS-API als weitere Implementierung von `IProjectFileStore` erproben. SFTP als Alternative für den reinen Dateitransfer bewerten. Zugangsdaten verbleiben bei SYNAPSE.
+- [ ] Projektberechtigungen und Versionsprüfung auf dem Server durchsetzen. Bei HTTP Änderungen mit [ETag und If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) absichern.
+- [ ] Netzunterbrüche, wiederholte Anfragen und widerrufene Rechte testen. Unklare Speicherergebnisse vor einem erneuten Schreibversuch abgleichen.
+
+**Abnahme** – Zwei Rechner sehen denselben freigegebenen Stand. Ein Verbindungsabbruch nach dem Speichern erzeugt beim Wiederholen keine doppelte Version. Zugangsdaten erscheinen weder im Modellkontext noch in den Dialogprotokollen.
+
+## P03 – Lange Gesprächsverläufe zusammenfassen
+
+**Priorität mittel**
+
+- [ ] Strategie zur kontrollierten Kontextkomprimierung entwickeln. Belegte, widerlegte und offene Aussagen getrennt erhalten.
+- [ ] Ursprüngliche Messberichte, zentrale Definitionen und zitierte Dateiversionen unverändert referenzieren.
+- [ ] Das vollständige Originalprotokoll unabhängig vom gekürzten Modellkontext erhalten.
+- [ ] Tokenverbrauch und Informationsverlust anhand desselben Gesprächs mit und ohne Zusammenfassung vergleichen.
+
+**Abnahme** – Eine Stichprobe aus Aussagen und Gegenbeispielen lässt sich aus der Zusammenfassung auf die ursprünglichen Beiträge und Belege zurückführen.
 
 ## P04 – BalancedBoundaryCarryScaling
 
@@ -83,4 +129,3 @@ Eine unterbrochene Sitzung soll geladen und ab dem letzten vollständigen Forsch
 - [ ] Strukturierte Hypothesenverwaltung mit Status und Belegreferenzen.
 - [ ] Faktorisierungs-Benchmarks mit bekannten Referenzverfahren.
 - [ ] Unabhängige Testdaten und Vergleich der Vorhersageheuristiken mit festen Basisstrategien.
-
