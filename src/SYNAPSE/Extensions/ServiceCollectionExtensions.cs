@@ -8,6 +8,9 @@ using SYNAPSE.Models;
 using SYNAPSE.Providers;
 using SYNAPSE.Research.Dialogue;
 using SYNAPSE.Research.Projects;
+using SYNAPSE.Services.Persistence;
+using SYNAPSE.Services.Projects;
+using SYNAPSE.Services.Workspaces;
 
 namespace SYNAPSE.Extensions;
 
@@ -30,6 +33,11 @@ public static class ServiceCollectionExtensions
     services.AddGeminiProvider(configuration);
 
     services.AddDialogue(configuration);
+
+    services.AddSingleton<JsonFileService>();
+    services.AddSingleton<ProjectService>();
+    services.AddSingleton<WorkspaceService>();
+    services.AddSingleton<WorkspaceManager>();
 
     return services;
   }

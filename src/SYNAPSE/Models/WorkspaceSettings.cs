@@ -21,15 +21,14 @@ internal sealed class WorkspaceSettings
   public bool PropertiesVisible { get; set; } = true;
   public bool OutputVisible { get; set; } = true;
 
+  public string? LastWorkspacePath { get; set; }
   public string? ProjectFolder { get; set; }
   public List<string> ExpandedFolders { get; set; } = new();
   public bool OpenDocumentsExpanded { get; set; } = true;
   public List<WorkspaceDocument> Documents { get; set; } = new();
   public int ActiveTab { get; set; } = -1;
 
-  internal static string SettingsPath => Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-    "SYNAPSE", "Workspace.json");
+  internal static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SYNAPSE", "Workspace.json");
 
   private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

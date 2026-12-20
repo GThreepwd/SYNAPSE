@@ -1,5 +1,9 @@
-﻿using SYNAPSE.Documents;
+﻿using SYNAPSE.Controls;
+using SYNAPSE.Documents;
+using SYNAPSE.Forms.PropertyViews;
 using SYNAPSE.Models;
+using SYNAPSE.Services.Projects;
+using SYNAPSE.Services.Workspaces;
 
 namespace SYNAPSE.Forms;
 
@@ -14,6 +18,14 @@ public partial class MainForm : Form
     InitializeComponent();
 
     _documents = new DocumentManager(this, tabDocuments, Log);
+  }
+
+  public MainForm(
+    WorkspaceManager manager,
+    ProjectService projects) : this()
+  {
+    _manager = manager;
+    _projects = projects;
   }
 
   protected override void OnLoad(EventArgs e)
@@ -36,10 +48,12 @@ public partial class MainForm : Form
     tabDocuments.MouseClick += (_, _) => SyncDocuments();
 
     _documents.Changed += SyncDocuments;
-    _documents.Saved += () => explorer.RefreshFolder();
+    _documents.Saved += () => { if(!_mapBusy) explorer.RefreshFolder(); };
     _documents.ContentChanged += d =>
     {
-      if(_selection != d || splitProperties.Panel2Collapsed) return;
+      if(_selection != d || splitProperties.Panel2Collapsed) 
+        return;
+
       propertyTimer.Stop();
       propertyTimer.Start();
     };
@@ -47,11 +61,14 @@ public partial class MainForm : Form
     propertyTimer.Tick += (_, _) =>
     {
       propertyTimer.Stop();
+
       UpdateProperties();
     };
 
     Log("SYNAPSE bereit.");
 
+    BindProjectProperties();
+    InitializeProjectMenu();
     LoadWorkspace();
   }
 
@@ -59,25 +76,32 @@ public partial class MainForm : Form
   {
     var active = _documents.Active;
 
-    explorer.ShowDocuments(_documents.OpenDocuments, active);
+    // SaveTo löst Changed aus. Die markierte Projektzeile dabei nicht zum Tab verschieben.
+    explorer.ShowDocuments(_documents.OpenDocuments, _writingDocuments ? null : active);
 
-    mnuSaveAs.Enabled = active?.CanSave == true;
+
     mnuClose.Enabled = btnClose.Enabled = active != null;
 
     lblStatus.Text = active == null ? "Bereit" : active.Title + (active.IsModified ? " *" : "");
     lblCount.Text = $"Offene Dokumente   {tabDocuments.TabCount}";
 
-    Inspect(active);
+    if(!_writingDocuments) 
+      Inspect(active);
   }
 
   private void Inspect(object? selected)
   {
     propertyTimer.Stop();
 
+    if(selected is ProjectExplorerControl.ProjectText text)
+      selected = new FileInfo(text.Path);
+
     if(selected is FileInfo file && _documents.Find(file.FullName) is IDocument doc)
       selected = doc;
 
     _selection = selected;
+
+    RefreshFileCommands();
 
     UpdateProperties();
   }
@@ -91,6 +115,11 @@ public partial class MainForm : Form
     {
       IDocument doc => doc.GetProperties(),
       FileSystemInfo item => new FileProperties(item.FullName, item.Name, item is DirectoryInfo),
+      Services.Workspaces.WorkspaceDocument map => new MapProperties(map),
+      WorkspaceProject { Project: not null } entry => new ProjectProperties(_manager.CurrentWorkspace!, entry),
+      TeamGroup team => new TeamProperties(team.Entry.Project!),
+      ParticipantSelection participant => new ParticipantProperties(participant, CheckPromptChange),
+      WorkspaceProject entry => new { Name = entry.Project?.Name, ID = entry.ProjectId, Datei = entry.FullPath, Status = entry.Status.ToString(), Fehler = entry.Error },
       _ => null
     };
   }
@@ -99,10 +128,9 @@ public partial class MainForm : Form
   {
     using var dialog = new FolderBrowserDialog
     {
-      Description = "Projektordner auswählen",
+      Description = "Ordner im Explorer anzeigen",
       UseDescriptionForTitle = true,
-      InitialDirectory = explorer.RootPath ?? Path.GetDirectoryName(_documents.Active?.FilePath)
-        ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+      InitialDirectory = explorer.RootPath ?? Path.GetDirectoryName(_documents.Active?.FilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
     };
 
     if(dialog.ShowDialog(this) != DialogResult.OK)
@@ -114,11 +142,18 @@ public partial class MainForm : Form
 
     explorer.OpenFolder(dialog.SelectedPath);
 
-    Log("Projektordner – " + dialog.SelectedPath);
+    Log("Ordner – " + dialog.SelectedPath);
   }
 
   private void OpenFile(string path)
   {
+    if(IsProjectFile(path))
+    {
+      _ = RunProjectCommandAsync(() => OpenMapAsync(path));
+
+      return;
+    }
+
     _documents.OpenText(path);
 
     if(_documents.Find(path) is IDocument doc)
@@ -129,19 +164,13 @@ public partial class MainForm : Form
   {
     using var dialog = new OpenFileDialog
     {
-      Filter = DocumentManager.Filter,
+      Filter = DocumentManager.Filter + "|SYNAPSE-Projektmappen und Projekte|*.synws;*.synproj",
       Title = "Datei öffnen",
       InitialDirectory = explorer.RootPath ?? string.Empty
     };
 
     if(dialog.ShowDialog(this) == DialogResult.OK)
       OpenFile(dialog.FileName);
-  }
-
-  private void SaveAs_Click(object? sender, EventArgs e)
-  {
-    if(_documents.Active is IDocument doc)
-      _documents.SaveAs(doc, explorer.RootPath);
   }
 
   private void Close_Click(object? sender, EventArgs e)
@@ -159,16 +188,14 @@ public partial class MainForm : Form
     if(e.Cancel || DesignMode || !_workspaceReady)
       return;
 
-    // CanCloseAll aktiviert geänderte Tabs und kann neue Dateinamen vergeben.
-    var active = _documents.Active;
-
-    if(!_documents.CanCloseAll(explorer.RootPath))
+    if(!CanExitProjectMap())
     {
       e.Cancel = true;
       return;
     }
 
-    _pendingWorkspace = CaptureWorkspace(active);
+    _pendingWorkspace = CaptureWorkspace(_documents.Active);
+    _pendingWorkspace.LastWorkspacePath = _manager.WorkspaceFilePath;
   }
 
   private void Log(string message)
@@ -180,7 +207,12 @@ public partial class MainForm : Form
 
   private void Exit_Click(object? sender, EventArgs e) => Close();
 
-  private void Refresh_Click(object? sender, EventArgs e) => explorer.RefreshFolder();
+  private void Refresh_Click(object? sender, EventArgs e)
+  {
+    explorer.RefreshFolder();
+
+    UpdateProjectMap();
+  }
 
   private void Explorer_Click(object? sender, EventArgs e)
     => SetExplorerVisible(mnuExplorer.Checked);

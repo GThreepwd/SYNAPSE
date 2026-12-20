@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "id": "5b285850-6753-4ccf-96a0-b8f90e246543",
+  "name": "KI-Forschung",
+  "activeProjectId": "75f7442e-7505-4d55-b3d4-36be4f3c403f",
+  "projects": [
+    {
+      "projectId": "75f7442e-7505-4d55-b3d4-36be4f3c403f",
+      "path": "P-Q-Lingua/Q-Lingua.synproj"
+    },
+    {
+      "projectId": "0ac41e09-3267-47f5-9ab6-f0d90233609a",
+      "path": "P-Governance/Governance.synproj"
+    }
+  ]
+}

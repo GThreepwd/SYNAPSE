@@ -23,7 +23,9 @@ internal sealed class DocumentManager
   }
 
   public event Action? Changed;
+
   public event Action? Saved;
+
   public event Action<IDocument>? ContentChanged;
 
   public IDocument? Active => _tabs.SelectedTab?.Tag as IDocument;
@@ -123,6 +125,17 @@ internal sealed class DocumentManager
       ContentChanged?.Invoke(doc);
   }
 
+  public bool Save(IDocument doc, string? initialFolder)
+  {
+    if(doc.FilePath == null)
+      return SaveAs(doc, initialFolder);
+
+    if(!doc.CanSave)
+      return false;
+
+    return !doc.IsModified || WriteDocument(doc, doc.FilePath);
+  }
+
   public bool SaveAs(IDocument doc, string? initialFolder)
   {
     if(!doc.CanSave)
@@ -148,9 +161,21 @@ internal sealed class DocumentManager
       return false;
     }
 
+    return WriteDocument(doc, dialog.FileName);
+  }
+
+  private bool WriteDocument(IDocument doc, string path)
+  {
+    if(path.EndsWith(".synproj", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".synws", StringComparison.OrdinalIgnoreCase))
+    {
+      MessageBox.Show(_owner, "Für Dokumente bitte eine andere Dateiendung wählen.", "SYNAPSE");
+      return false;
+    }
+
     try
     {
-      doc.SaveTo(dialog.FileName);
+      doc.SaveTo(path);
     }
     catch(Exception ex) when(IsFileError(ex))
     {
@@ -158,7 +183,7 @@ internal sealed class DocumentManager
       return false;
     }
 
-    _log("Gespeichert – " + dialog.FileName);
+    _log("Gespeichert – " + path);
 
     Saved?.Invoke();
 
@@ -175,7 +200,7 @@ internal sealed class DocumentManager
     var answer = MessageBox.Show(_owner, $"Änderungen an «{doc.Title}» speichern?",
       "SYNAPSE", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
-    return answer == DialogResult.No || (answer == DialogResult.Yes && SaveAs(doc, folder));
+    return answer == DialogResult.No || (answer == DialogResult.Yes && Save(doc, folder));
   }
 
   public bool CanCloseAll(string? folder) => OpenDocuments.ToArray().All(d => CanClose(d, folder));

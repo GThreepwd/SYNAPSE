@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "id": "75f7442e-7505-4d55-b3d4-36be4f3c403f",
+  "name": "Q-Lingua",
+  "description": null,
+  "author": null,
+  "created": "2026-12-20T09:56:47.020538+00:00",
+  "documents": {
+    "research": "Research.md",
+    "initialMessage": "InitialMessage.md",
+    "instructions": null
+  },
+  "directories": {
+    "documents": "Documents",
+    "sessions": "Sessions",
+    "results": "Results",
+    "attachments": "Attachments",
+    "exports": "Exports"
+  },
+  "dialogue": {
+    "initialParticipantId": "74cb99c5-8ad7-4a3d-bdc5-1f4ed159ac9e",
+    "maxRounds": null,
+    "maxTotalTokens": null,
+    "delayBetweenMessagesSeconds": null
+  },
+  "participants": [
+    {
+      "id": "74cb99c5-8ad7-4a3d-bdc5-1f4ed159ac9e",
+      "name": "OpenAI",
+      "role": null,
+      "provider": "OpenAI",
+      "model": null,
+      "systemPromptFile": "Participants/OpenAI.md",
+      "enabled": true
+    },
+    {
+      "id": "dd9af060-d4be-4217-9264-c0071ed93e6e",
+      "name": "Gemini",
+      "role": null,
+      "provider": "OpenAI",
+      "model": null,
+      "systemPromptFile": "Participants/Gemini.md",
+      "enabled": true
+    }
+  ]
+}

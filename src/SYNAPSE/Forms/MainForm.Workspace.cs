@@ -51,6 +51,7 @@ public partial class MainForm
     }
 
     WindowState = state.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
+
     _wasMaximized = state.Maximized;
   }
 
@@ -99,6 +100,8 @@ public partial class MainForm
       explorer.RestoreDocumentGroup(_layout.OpenDocumentsExpanded);
 
     Inspect(_documents.Active);
+    if(_layout.LastWorkspacePath is string path && Path.IsPathFullyQualified(path) && IsProjectFile(path))
+      _ = RunProjectCommandAsync(() => OpenMapAsync(path, restore: true));
   }
 
   private void RestoreDocuments(WorkspaceSettings state)

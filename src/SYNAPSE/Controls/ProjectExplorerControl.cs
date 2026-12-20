@@ -33,23 +33,31 @@ public partial class ProjectExplorerControl : UserControl
 
     tree.BeforeExpand += (_, e) =>
     {
-      if(e.Node?.Tag is DirectoryInfo directory && e.Node.Nodes.Count == 1 &&
-          e.Node.Nodes[0].Tag == null) Populate(e.Node, directory, null);
+      if(e.Node?.Tag is DirectoryInfo directory && e.Node.Nodes.Count == 1 && e.Node.Nodes[0].Tag == null)
+        Populate(e.Node, directory, null);
     };
 
     tree.AfterSelect += (_, e) =>
     {
-      if(_sync || e.Node == null) return;
+      if(_sync || e.Node == null)
+        return;
+
       Inspect?.Invoke(e.Node.Tag);
     };
 
     tree.NodeMouseClick += (_, e) =>
     {
-      if(e.Node == null) return;
-      if(e.Button == MouseButtons.Right) tree.SelectedNode = e.Node;
+      if(e.Node == null)
+        return;
+
+      if(e.Button == MouseButtons.Right)
+        tree.SelectedNode = e.Node;
+
       if(e.Button == MouseButtons.Left && e.Node.IsSelected)
       {
-        if(e.Node.Tag is IDocument doc) ActivateDocument?.Invoke(doc);
+        if(e.Node.Tag is IDocument doc)
+          ActivateDocument?.Invoke(doc);
+
         Inspect?.Invoke(e.Node.Tag);
       }
     };
@@ -61,9 +69,12 @@ public partial class ProjectExplorerControl : UserControl
 
     tree.KeyDown += (_, e) =>
     {
-      if(e.KeyCode == Keys.Enter) OpenSelected();
-      else if(e.KeyCode == Keys.F2) BeginRename();
+      if(e.KeyCode == Keys.Enter)
+        OpenSelected();
+      else if(e.KeyCode == Keys.F2)
+        BeginRename();
       else return;
+
       e.SuppressKeyPress = true;
     };
 
@@ -78,7 +89,9 @@ public partial class ProjectExplorerControl : UserControl
     while(commands.Items.Count > 0)
     {
       var old = commands.Items[0];
+
       commands.Items.RemoveAt(0);
+
       old.Dispose();
     }
 

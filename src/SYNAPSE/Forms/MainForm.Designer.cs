@@ -217,9 +217,9 @@ partial class MainForm
     // mnuFolder
     // 
     mnuFolder.Name = "mnuFolder";
-    mnuFolder.ShortcutKeys = Keys.Control | Keys.Shift | Keys.O;
+
     mnuFolder.Size = new Size(324, 22);
-    mnuFolder.Text = "Projektordner öffnen …";
+    mnuFolder.Text = "Ordner im Explorer anzeigen …";
     mnuFolder.Click += Folder_Click;
     // 
     // mnuRefresh
@@ -235,8 +235,8 @@ partial class MainForm
     btnFolder.DisplayStyle = ToolStripItemDisplayStyle.Text;
     btnFolder.Name = "btnFolder";
     btnFolder.Size = new Size(98, 22);
-    btnFolder.Text = "Ordner öffnen …";
-    btnFolder.Click += Folder_Click;
+    btnFolder.Text = "Projektmappe öffnen …";
+
     // 
     // menuMain
     // 
@@ -266,16 +266,16 @@ partial class MainForm
     mnuOpen.Name = "mnuOpen";
     mnuOpen.ShortcutKeys = Keys.Control | Keys.O;
     mnuOpen.Size = new Size(324, 22);
-    mnuOpen.Text = "Öffnen …";
+    mnuOpen.Text = "Datei …";
     mnuOpen.Click += Open_Click;
     // 
     // mnuSaveAs
     // 
     mnuSaveAs.Name = "mnuSaveAs";
-    mnuSaveAs.ShortcutKeys = Keys.Control | Keys.S;
+
     mnuSaveAs.Size = new Size(324, 22);
     mnuSaveAs.Text = "Speichern unter …";
-    mnuSaveAs.Click += SaveAs_Click;
+
     // 
     // mnuClose
     // 
