@@ -5,7 +5,7 @@ namespace SYNAPSE.Controls;
 
 public partial class PromptDocumentControl
 {
-  internal WorkspaceDocument CapturePosition() => new()
+  internal WorkspaceSettingsDocument CapturePosition() => new()
   {
     FilePath = FilePath,
     EmptyPrompt = FilePath == null && !IsModified && txtPrompt.TextLength == 0,
@@ -13,7 +13,7 @@ public partial class PromptDocumentControl
     SelectionLength = txtPrompt.SelectionLength
   };
 
-  internal void RestorePosition(WorkspaceDocument saved)
+  internal void RestorePosition(WorkspaceSettingsDocument saved)
   {
     var (start, length) = saved.SelectionFor(txtPrompt.TextLength);
 

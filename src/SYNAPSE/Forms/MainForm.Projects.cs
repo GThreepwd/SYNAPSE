@@ -6,57 +6,84 @@ namespace SYNAPSE.Forms;
 
 public partial class MainForm
 {
+  private const string MapFilter     /**/ = "SYNAPSE-Projektmappe|*.synws";
+  private const string ProjectFilter /**/ = "SYNAPSE-Projekt|*.synproj";
+
   // Der parameterlose Konstruktor bleibt für den WinForms-Designer erhalten.
   private readonly WorkspaceManager _manager = null!;
   private readonly ProjectService _projects = null!;
 
   private bool _mapBusy;
+  private bool _refreshAfterSave;
 
   private void InitializeProjectMenu()
   {
     if(_manager == null)
       throw new InvalidOperationException("MainForm über den SYNAPSE-Host erstellen.");
 
-    InitializeFileMenu();
-
-    explorer.ActivateProject += id => RunProjectCommandAsync(() =>
-    {
-      _manager.SetActiveProject(id);
-
-      return Task.CompletedTask;
-    });
-
-    explorer.RemoveReference += entry => RunProjectCommandAsync(async () =>
-    {
-      if(MessageBox.Show(this, $"«{entry.Project?.Name ?? entry.FullPath}» aus der Mappe entfernen?\n" +
-        "Die Dateien bleiben erhalten.", "SYNAPSE", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
-        MessageBoxDefaultButton.Button2) == DialogResult.Yes)
-      {
-        if(_editedProjects.Contains(entry.ProjectId) && !await ConfirmProjectEditsAsync(entry))
-          return;
-
-        _manager.RemoveProject(entry.ProjectId);
-      }
-    });
-
-    explorer.RepairReference += entry => RunProjectCommandAsync(async () =>
-    {
-      var path = SelectFile("Projektdatei neu zuordnen", ProjectFilter);
-
-      if(path == null) 
-        return;
-
-      if(_editedProjects.Contains(entry.ProjectId) && !await ConfirmProjectEditsAsync(entry)) 
-        return;
-
-      await _manager.RelinkProjectAsync(entry.ProjectId, path);
-    });
+    Explorer.ActivateProject += OnActivateProjectAsync;
+    Explorer.RemoveReference += OnRemoveReferenceAsync;
+    Explorer.RepairReference += OnRepairReferenceAsync;
 
     _manager.WorkspaceChanged += MapChanged;
-
-    Disposed += (_, _) => _manager.WorkspaceChanged -= MapChanged;
+    Disposed += OnMainForm_Disposed;
 
     UpdateProjectMap();
+  }
+
+  private void OnMainForm_Disposed(object? sender, EventArgs e)
+  {
+    _manager.WorkspaceChanged -= MapChanged;
+  }
+
+  private Task OnActivateProjectAsync(Guid id)
+  {
+    return RunProjectCommandAsync(ActivateProjectAsync, id);
+  }
+
+  private Task ActivateProjectAsync(Guid id)
+  {
+    _manager.SetActiveProject(id);
+
+    return Task.CompletedTask;
+  }
+
+  private Task OnRemoveReferenceAsync(WorkspaceProject entry)
+  {
+    return RunProjectCommandAsync(RemoveReferenceAsync, entry);
+  }
+
+  private async Task RemoveReferenceAsync(WorkspaceProject entry)
+  {
+    var answer = MessageBox.Show(this,
+      $"«{entry.Project?.Name ?? entry.FullPath}» aus der Mappe entfernen?\nDie Dateien bleiben erhalten.",
+      "SYNAPSE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+    if(answer != DialogResult.Yes)
+      return;
+
+    if(_editedProjects.Contains(entry.ProjectId) && !await ConfirmProjectEditsAsync(entry))
+      return;
+
+    _manager.RemoveProject(entry.ProjectId);
+  }
+
+  private Task OnRepairReferenceAsync(WorkspaceProject entry)
+  {
+    return RunProjectCommandAsync(RepairReferenceAsync, entry);
+  }
+
+  private async Task RepairReferenceAsync(WorkspaceProject entry)
+  {
+    var path = SelectFile("Projektdatei neu zuordnen", ProjectFilter);
+
+    if(path == null)
+      return;
+
+    if(_editedProjects.Contains(entry.ProjectId) && !await ConfirmProjectEditsAsync(entry))
+      return;
+
+    await _manager.RelinkProjectAsync(entry.ProjectId, path);
   }
 
   private void MapChanged(object? sender, EventArgs e)
@@ -74,7 +101,7 @@ public partial class MainForm
   {
     TrackProjects();
 
-    explorer.ShowProjectMap(_manager.CurrentWorkspace);
+    Explorer.ShowProjectMap(_manager.CurrentWorkspace);
 
     UpdatePropertyLabels();
   }
@@ -88,38 +115,106 @@ public partial class MainForm
     Text = map == null ? "SYNAPSE" : $"{map.Name}{(_manager.IsDirty || _editedProjects.Count > 0 ? "*" : "")}{suffix} – SYNAPSE";
   }
 
-  private async Task RunProjectCommandAsync(Func<Task> action)
+  #region Project Command Handling
+
+  /// <summary>
+  /// Führt einen asynchronen Projektbefehl ohne Parameter aus.
+  /// </summary>
+  /// <param name="action">
+  /// Die auszuführende Methode.
+  /// </param>
+  /// <returns>
+  /// Ein Task, der die Ausführung des Projektbefehls repräsentiert.
+  /// </returns>
+  private Task RunProjectCommandAsync(Func<Task> action)
+  {
+    return RunProjectCommandAsync(InvokeProjectCommandAsync, action);
+  }
+
+  /// <summary>
+  /// Ruft einen Projektbefehl ohne zusätzliche Parameter auf.
+  /// </summary>
+  private static Task InvokeProjectCommandAsync(Func<Task> action)
+  {
+    return action();
+  }
+
+  /// <summary>
+  /// Führt einen asynchronen Projektbefehl mit einem Parameter aus.
+  /// </summary>
+  /// <typeparam name="T">
+  /// Datentyp des übergebenen Parameters.
+  /// </typeparam>
+  /// <param name="action">
+  /// Die auszuführende Methode.
+  /// </param>
+  /// <param name="parameter">
+  /// Parameter für die auszuführende Methode.
+  /// </param>
+  /// <remarks>
+  /// Während der Ausführung werden weitere Projektbefehle ignoriert.
+  /// Die betroffenen Bedienelemente werden vorübergehend deaktiviert.
+  ///
+  /// Auftretende Fehler werden protokolliert und dem Benutzer angezeigt.
+  /// Die Bedienelemente werden auch im Fehlerfall wieder freigegeben.
+  ///
+  /// Der Aufruf muss auf dem UI-Thread erfolgen.
+  /// </remarks>
+  private async Task RunProjectCommandAsync<T>(Func<T, Task> action, T parameter)
   {
     if(_mapBusy || _manager.IsBusy)
       return;
 
-    _mapBusy = true;
-
-    mnuFile.Enabled = toolMain.Enabled = propertyGrid.Enabled = false;
-
-    RefreshFileCommands();
-
     try
     {
-      await action();
+      SetProjectBusy(true);
+
+      await action(parameter);
     }
     catch(Exception ex)
     {
-      Log(ex.Message);
-      MessageBox.Show(this, ex.Message, "SYNAPSE – Projektmappe", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+      HandleProjectCommandError(ex);
     }
     finally
     {
-      mnuFile.Enabled = toolMain.Enabled = propertyGrid.Enabled = true;
-
-      _mapBusy = false;
-
-      RefreshFileCommands();
+      SetProjectBusy(false);
     }
   }
 
-  private const string ProjectFilter = "SYNAPSE-Projekt|*.synproj";
-  private const string MapFilter = "SYNAPSE-Projektmappe|*.synws";
+  /// <summary>
+  /// Aktualisiert den Bearbeitungsstatus und die Verfügbarkeit
+  /// der zugehörigen Bedienelemente.
+  /// </summary>
+  private void SetProjectBusy(bool busy)
+  {
+    _mapBusy = busy;
+
+    FileMenu.Enabled = !busy;
+    MainToolbar.Enabled = !busy;
+    propertyGrid.Enabled = !busy;
+    Explorer.Enabled = !busy;
+
+    if(!busy && _refreshAfterSave)
+    {
+      _refreshAfterSave = false;
+      RefreshExplorer();
+    }
+
+    RefreshFileCommands();
+  }
+
+  /// <summary>
+  /// Protokolliert einen Fehler bei der Ausführung eines Projektbefehls
+  /// und informiert den Benutzer.
+  /// </summary>
+  private void HandleProjectCommandError(Exception ex)
+  {
+    Log(ex.Message);
+
+    MessageBox.Show(this, ex.Message, "SYNAPSE – Projektmappe", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+  }
+
+  #endregion
 
   private static bool IsProjectFile(string path) =>
     path.EndsWith(".synws", StringComparison.OrdinalIgnoreCase) ||
@@ -127,7 +222,8 @@ public partial class MainForm
 
   private string? SelectFile(string title, string filter)
   {
-    using var dialog = new OpenFileDialog { Title = title, Filter = filter, RestoreDirectory = true };
+    using var dialog = new OpenFileDialog { Title = title, Filter = filter, InitialDirectory = GetDefaultDirectory(), RestoreDirectory = true };
+
     return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
   }
 
@@ -137,6 +233,7 @@ public partial class MainForm
     {
       Title = title,
       Filter = filter,
+      InitialDirectory = GetDefaultDirectory(),
       DefaultExt = extension,
       AddExtension = true,
       OverwritePrompt = false,
@@ -160,6 +257,7 @@ public partial class MainForm
       return;
 
     await _manager.CreateWorkspaceAsync(path, Path.GetFileNameWithoutExtension(path), discardChanges: true);
+
     Inspect(_manager.CurrentWorkspace);
 
     RevealMap();
@@ -182,8 +280,11 @@ public partial class MainForm
 
     Log("Projekt erstellt – " + path);
 
-    if(_manager.IsOpen) await _manager.AddProjectAsync(path);
-    else await _manager.OpenProjectAsync(path);
+    if(_manager.IsOpen)
+      await _manager.AddProjectAsync(path);
+    else 
+      await _manager.OpenProjectAsync(path);
+
     Inspect(_manager.CurrentWorkspace!.Projects.Last());
 
     RevealMap();
@@ -212,7 +313,7 @@ public partial class MainForm
 
   private void RevealMap()
   {
-    mnuExplorer.Checked = true;
+    ViewMenuExplorer.Checked = true;
 
     SetExplorerVisible(true);
   }

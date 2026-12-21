@@ -9,27 +9,28 @@ namespace SYNAPSE.Forms;
 
 public partial class MainForm
 {
-
   private readonly Dictionary<WorkspaceProject, string> _projectVersions = new();
 
   private readonly HashSet<Guid> _editedProjects = new();
 
   private void BindProjectProperties()
   {
-    explorer.TeamRequested += EditTeamAsync;
     propertyGrid.HelpVisible = true;
     propertyGrid.PropertySort = PropertySort.CategorizedAlphabetical;
-    propertyGrid.PropertyValueChanged += (_, _) =>
-    {
-      var entry = _selection switch
-      {
-        WorkspaceProject project => project,
-        ParticipantSelection participant => participant.Entry,
-        _ => null
-      };
+    propertyGrid.PropertyValueChanged += OnPropertyGrid_PropertyValueChanged;
+  }
 
-      if(entry != null) MarkProjectChanges(entry);
+  private void OnPropertyGrid_PropertyValueChanged(object? sender, PropertyValueChangedEventArgs e)
+  {
+    var entry = _selection switch
+    {
+      WorkspaceProject project => project,
+      ParticipantSelection participant => participant.Entry,
+      _ => null
     };
+
+    if(entry != null)
+      MarkProjectChanges(entry);
   }
 
   private void MarkProjectChanges(WorkspaceProject entry)
@@ -56,8 +57,10 @@ public partial class MainForm
     }
 
     foreach(var entry in entries)
+    {
       if(entry.Project != null && !_projectVersions.ContainsKey(entry))
         _projectVersions.Add(entry, JsonSerializer.Serialize(entry.Project));
+    }
 
     if(_selection is MapDocument or WorkspaceProject or ParticipantSelection or SYNAPSE.Controls.TeamGroup)
       Inspect(_manager.CurrentWorkspace);
@@ -67,7 +70,7 @@ public partial class MainForm
   {
     RefreshFileCommands();
 
-    explorer.UpdateProjectLabels(_editedProjects);
+    Explorer.UpdateProjectLabels(_editedProjects);
 
     lblProperties.Text = _editedProjects.Count == 0 ? "Eigenschaften" : $"Eigenschaften – {_editedProjects.Count} geändert *";
 
@@ -89,6 +92,7 @@ public partial class MainForm
       await _projects.SaveAsync(entry.FullPath, entry.Project!);
 
       _projectVersions[entry] = JsonSerializer.Serialize(entry.Project);
+
       _editedProjects.Remove(entry.ProjectId);
 
       Log("Projekteigenschaften gespeichert – " + entry.FullPath);

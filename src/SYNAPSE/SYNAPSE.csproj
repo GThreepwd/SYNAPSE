@@ -47,4 +47,6 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <Import Project="ExplorerIcons.targets" />
+
 </Project>

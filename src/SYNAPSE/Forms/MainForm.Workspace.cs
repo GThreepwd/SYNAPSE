@@ -31,7 +31,7 @@ public partial class MainForm
 
     RestoreWindow(saved);
 
-    explorer.RestoreExplorer(saved);
+    Explorer.RestoreExplorer(saved);
 
     RestoreDocuments(saved);
 
@@ -73,9 +73,9 @@ public partial class MainForm
     // Jetzt stehen die endgültigen Abmessungen des maximierten Fensters fest.
     if(_restoreLayout)
     {
-      mnuExplorer.Checked = _layout.ExplorerVisible;
-      mnuProperties.Checked = _layout.PropertiesVisible;
-      mnuOutput.Checked = _layout.OutputVisible;
+      ViewMenuExplorer.Checked = _layout.ExplorerVisible;
+      ViewMenuProperties.Checked = _layout.PropertiesVisible;
+      ViewMenuOutput.Checked = _layout.OutputVisible;
       splitWorkspace.Panel1Collapsed = !_layout.ExplorerVisible;
       splitProperties.Panel2Collapsed = !_layout.PropertiesVisible;
       splitEditor.Panel2Collapsed = !_layout.OutputVisible;
@@ -96,12 +96,15 @@ public partial class MainForm
 
     SyncDocuments();
 
-    if(_restoreLayout)
-      explorer.RestoreDocumentGroup(_layout.OpenDocumentsExpanded);
-
     Inspect(_documents.Active);
+
     if(_layout.LastWorkspacePath is string path && Path.IsPathFullyQualified(path) && IsProjectFile(path))
-      _ = RunProjectCommandAsync(() => OpenMapAsync(path, restore: true));
+      _ = RunProjectCommandAsync(RestoreMapAsync, path);
+  }
+
+  private Task RestoreMapAsync(string path)
+  {
+    return OpenMapAsync(path, restore: true);
   }
 
   private void RestoreDocuments(WorkspaceSettings state)
@@ -180,7 +183,7 @@ public partial class MainForm
       OutputHeight = _layout.OutputHeight
     };
 
-    explorer.CaptureExplorer(result);
+    Explorer.CaptureExplorer(result);
 
     foreach(var doc in _documents.OpenDocuments)
     {
@@ -216,10 +219,10 @@ public partial class MainForm
         System.Diagnostics.Debug.WriteLine(ex);
 
         if(e.CloseReason != CloseReason.WindowsShutDown)
-          MessageBox.Show("Arbeitsumgebung konnte nicht gespeichert werden.\r\n" + ex.Message,
-            "SYNAPSE", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+          MessageBox.Show("Arbeitsumgebung konnte nicht gespeichert werden.\r\n" + ex.Message, "SYNAPSE", MessageBoxButtons.OK, MessageBoxIcon.Warning);
       }
     }
+
     base.OnFormClosed(e);
   }
 

@@ -1,16 +1,29 @@
 ﻿using SYNAPSE.Controls;
+using SYNAPSE.Documents;
 using SYNAPSE.Forms.PropertyViews;
-using SYNAPSE.Services.Workspaces;
 
 namespace SYNAPSE.Forms;
 
 public partial class MainForm
 {
-  private Task EditTeamAsync(TeamCommand command) => RunProjectCommandAsync(async () =>
+  private void InitializeParticipants()
+  {
+    Explorer.TeamRequested += OnTeamRequestedAsync;
+  }
+
+  private Task OnTeamRequestedAsync(TeamCommand command)
+  {
+    return RunProjectCommandAsync(EditTeamAsync, command);
+  }
+
+  private async Task EditTeamAsync(TeamCommand command)
   {
     var entry = command.Entry;
 
-    if(_manager.CurrentWorkspace?.Projects.Contains(entry) != true || entry.Project == null)
+    if(_manager.CurrentWorkspace?.Projects.Contains(entry) != true)
+      return;
+
+    if(entry.Project == null)
       return;
 
     var editor = new ParticipantEditor(entry);
@@ -22,78 +35,119 @@ public partial class MainForm
     {
       case TeamAction.Create:
       case TeamAction.ImportText:
-      {
-        string? path = null;
-
-        if(command.Action == TeamAction.ImportText)
         {
-          path = SelectFile("Systemanweisung kopieren", "Text und Markdown|*.md;*.txt");
+          string? path = null;
 
-          if(path == null) 
+          if(command.Action == TeamAction.ImportText)
+          {
+            path = SelectFile(
+              "Systemanweisung kopieren",
+              "Text und Markdown|*.md;*.txt");
+
+            if(path == null)
               return;
 
-          CheckSavedPrompt(path);
-        }
+            CheckSavedPrompt(path);
+          }
 
-        using var form = new NewParticipantDialog(entry, path);
+          using var form = new NewParticipantDialog(entry, path);
 
-        if(form.ShowDialog(this) != DialogResult.OK) 
+          if(form.ShowDialog(this) != DialogResult.OK)
             return;
 
-        selected = await editor.AddAsync(form.MemberName, form.Provider, form.Model, form.Role, path, fileName: form.FileName);
+          selected = await editor.AddAsync(form.MemberName, form.Provider, form.Model, form.Role, path, fileName: form.FileName);
 
-        break;
-      }
+          break;
+        }
       case TeamAction.Duplicate:
       case TeamAction.ImportMember:
-      {
-        var original = source!.Participant;
-        var path = ParticipantEditor.PromptPath(source);
+        {
+          var original = source!.Participant;
+          var path = ParticipantEditor.PromptPath(source);
 
-        CheckSavedPrompt(path);
+          CheckSavedPrompt(path);
 
-        var name = original.Name;
+          var name = original.Name;
 
-        for(int i = 1; project.Participants.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)); i++)
-          name = original.Name + (i == 1 ? " (Kopie)" : $" (Kopie {i})");
+          for(int i = 1; project.Participants.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)); i++)
+            name = original.Name + (i == 1 ? " (Kopie)" : $" (Kopie {i})");
 
-        selected = await editor.AddAsync(name, original.Provider, original.Model, original.Role, path,
-          original.Enabled, command.Action == TeamAction.Duplicate ? original : null);
+          selected = await editor.AddAsync(
+            name,
+            original.Provider,
+            original.Model,
+            original.Role,
+            path,
+            original.Enabled,
+            command.Action == TeamAction.Duplicate ? original : null);
 
-        break;
-      }
-      case TeamAction.Up: editor.Move(selected!, -1); break;
-      case TeamAction.Down: editor.Move(selected!, 1); break;
-      case TeamAction.Toggle: editor.Toggle(selected!); break;
-      case TeamAction.First: editor.SetFirst(selected); break;
-      case TeamAction.Auto: editor.SetFirst(null); break;
+          break;
+        }
+      case TeamAction.Up:
+        {
+          editor.Move(selected!, -1);
+          break;
+        }
+      case TeamAction.Down:
+        {
+          editor.Move(selected!, 1);
+          break;
+        }
+      case TeamAction.Toggle:
+        {
+          editor.Toggle(selected!);
+          break;
+        }
+      case TeamAction.First:
+        {
+          editor.SetFirst(selected);
+          break;
+        }
+      case TeamAction.Auto:
+        {
+          editor.SetFirst(null);
+          break;
+        }
       case TeamAction.Remove:
-      {
-        string fallback = project.Dialogue.InitialParticipantId == selected!.Id
-          ? "\nDer erste aktive Teilnehmer übernimmt den Start." : "";
+        {
+          string fallback = string.Empty;
 
-        if(MessageBox.Show(this, $"«{selected.Name}» aus «{project.Name}» entfernen?\n" +
-          "Die Systemanweisung bleibt auf dem Datenträger." + fallback, "SYNAPSE",
-          MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-          return;
+          if(project.Dialogue.InitialParticipantId == selected!.Id)
+            fallback = "\nDer erste aktive Teilnehmer übernimmt den Start.";
 
-        var index = project.Participants.IndexOf(selected);
+          var result = MessageBox.Show(
+            this,
+            $"«{selected.Name}» aus «{project.Name}» entfernen?\n" +
+            "Die Systemanweisung bleibt auf dem Datenträger." + fallback,
+            "SYNAPSE",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
 
-        editor.Remove(selected);
+          if(result != DialogResult.Yes)
+            return;
 
-        selected = project.Participants.Count == 0 ? null : project.Participants[Math.Min(index, project.Participants.Count - 1)];
+          var index = project.Participants.IndexOf(selected);
 
-        break;
-      }
-      default: return;
+          editor.Remove(selected);
+
+          if(project.Participants.Count == 0)
+            selected = null;
+          else
+            selected = project.Participants[Math.Min(index, project.Participants.Count - 1)];
+
+          break;
+        }
+      default:
+        return;
     }
 
     MarkProjectChanges(entry);
 
-    explorer.RefreshTeam(entry, selected);
+    Explorer.RefreshTeam(entry, selected);
 
     Log($"Teilnehmerliste geändert – {project.Name} ({project.Participants.Count})");
-  });
+  }
 
   private void CheckPromptChange(string source, string target)
   {
@@ -108,146 +162,27 @@ public partial class MainForm
       return;
 
     // Nach PropertyValueChanged aktualisieren, damit die Änderung dem Teilnehmer zugeordnet bleibt.
-    BeginInvoke(new Action(() =>
-    {
-      if(IsDisposed || tab.IsModified || _documents.Find(source) != tab || _documents.Find(target) != null ||
-        !string.Equals(ParticipantEditor.PromptPath(selection), target, StringComparison.OrdinalIgnoreCase) ||
-        !File.Exists(target)) return;
+    BeginInvoke(new Action<IDocument, ParticipantSelection, string, string>(ApplyPromptRename),
+      tab, selection, source, target);
+  }
 
-      var previous = _selection;
+  private void ApplyPromptRename(IDocument tab, ParticipantSelection selection, string source, string target)
+  {
+    if(IsDisposed || tab.IsModified || _documents.Find(source) != tab || _documents.Find(target) != null ||
+      !string.Equals(ParticipantEditor.PromptPath(selection), target, StringComparison.OrdinalIgnoreCase) ||
+      !File.Exists(target))
+      return;
 
-      tab.FileRenamed(target);
+    var previous = _selection;
 
-      Inspect(previous);
-    }));
+    tab.FileRenamed(target);
+
+    Inspect(previous);
   }
 
   private void CheckSavedPrompt(string path)
   {
     if(_documents.Find(path)?.IsModified == true)
       throw new InvalidOperationException("Bitte die geänderte Systemanweisung vor dem Kopieren speichern.");
-  }
-}
-
-internal sealed class NewParticipantDialog : Form
-{
-  private readonly TextBox _file = new();
-  internal string FileName => _file.Text.Trim();
-
-  private readonly TextBox _name = new();
-  private readonly TextBox _role = new();
-  private readonly ComboBox _provider = new();
-  private readonly ComboBox _model = new();
-
-  internal string MemberName => _name.Text.Trim();
-  internal string Role => _role.Text.Trim();
-  internal string Provider => _provider.Text.Trim();
-  internal string Model => _model.Text.Trim();
-
-  internal NewParticipantDialog(WorkspaceProject entry, string? path)
-  {
-    var project = entry.Project!;
-
-    Text = "Neuer Teilnehmer – " + project.Name;
-
-    StartPosition = FormStartPosition.CenterParent;
-    FormBorderStyle = FormBorderStyle.FixedDialog;
-    ShowInTaskbar = MaximizeBox = MinimizeBox = false;
-    AutoScaleMode = AutoScaleMode.Font;
-    AutoSize = true;
-    AutoSizeMode = AutoSizeMode.GrowAndShrink;
-
-    var layout = new TableLayoutPanel
-    {
-      AutoSize = true, ColumnCount = 2, Padding = new Padding(14), Dock = DockStyle.Fill
-    };
-
-    layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-    layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320));
-
-    Controls.Add(layout);
-
-    void Field(string title, Control field, int row)
-    {
-      layout.Controls.Add(new Label { Text = title, AutoSize = true, Anchor = AnchorStyles.Left }, 0, row);
-      field.Dock = DockStyle.Fill;
-      layout.Controls.Add(field, 1, row);
-    }
-
-    _name.Text = Path.GetFileNameWithoutExtension(path) ?? "";
-
-    Field("Name", _name, 0);
-    Field("Rolle", _role, 1);
-    Field("Anbieter", _provider, 2);
-    Field("Modell", _model, 3);
-    Field("Dateiname", _file, 4);
-
-    // Den Ordner nur einmal lesen. Beim Anlegen wird nochmals auf Kollisionen geprüft.
-    var existing = ParticipantFiles.Existing(entry);
-
-    void Suggest()
-    {
-      if(!_file.Modified) 
-        _file.Text = ParticipantFiles.Suggest(existing, _name.Text);
-    }
-
-    _name.TextChanged += (_, _) => Suggest();
-
-    Suggest();
-
-    _provider.Items.AddRange(ParticipantChoices.Providers(project));
-
-    _provider.TextChanged += (_, _) =>
-    {
-      _model.Items.Clear();
-      _model.Text = "";
-      _model.Items.AddRange(ParticipantChoices.Models(project, Provider));
-    };
-
-    _provider.SelectedIndex = 0;
-
-    var info = new Label
-    {
-      AutoSize = true, MaximumSize = new Size(420, 0), Margin = new Padding(3, 10, 3, 10),
-      Text = "Modell leer lassen für die Anbietervorgabe. " +
-        (path == null ? "Eine leere Systemanweisung wird angelegt." : "Die gewählte Datei wird kopiert.") +
-        " Die Datei bleibt auch beim Verwerfen der Projektänderungen erhalten."
-    };
-
-    layout.Controls.Add(info, 0, 5);
-
-    layout.SetColumnSpan(info, 2);
-
-    var buttons = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Right };
-    var ok = new Button { Text = "Hinzufügen", AutoSize = true, Enabled = false };
-    var cancel = new Button { Text = "Abbrechen", AutoSize = true, DialogResult = DialogResult.Cancel };
-
-    void ValidateFields() => ok.Enabled = MemberName.Length > 0 && Provider.Length > 0 && FileName.Length > 0;
-
-    _file.TextChanged += (_, _) => ValidateFields();
-    _name.TextChanged += (_, _) => ValidateFields();
-    _provider.TextChanged += (_, _) => ValidateFields();
-
-    ValidateFields();
-
-    ok.Click += (_, _) =>
-    {
-      try
-      {
-        ParticipantFiles.Available(entry, MemberName, FileName);
-        DialogResult = DialogResult.OK;
-      }
-      catch(Exception ex) when(ex is ArgumentException or IOException or UnauthorizedAccessException)
-      {
-        MessageBox.Show(this, ex.Message, "Dateiname", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        _file.Focus();
-      }
-    };
-
-    buttons.Controls.AddRange([ok, cancel]);
-    layout.Controls.Add(buttons, 1, 6);
-
-    AcceptButton = ok;
-    CancelButton = cancel;
   }
 }

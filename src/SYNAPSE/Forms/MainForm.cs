@@ -5,6 +5,11 @@ using SYNAPSE.Models;
 using SYNAPSE.Services.Projects;
 using SYNAPSE.Services.Workspaces;
 
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+using WorkspaceDocument = SYNAPSE.Services.Workspaces.WorkspaceDocument;
+
 namespace SYNAPSE.Forms;
 
 public partial class MainForm : Form
@@ -35,147 +40,26 @@ public partial class MainForm : Form
     if(DesignMode)
       return;
 
-    explorer.Start();
+    InitializeFileMenu();
 
-    explorer.ChooseFolder += ChooseFolder;
-    explorer.OpenFile += OpenFile;
-    explorer.ActivateDocument += _documents.Activate;
-    explorer.CloseDocument += d => _documents.Close(d, explorer.RootPath);
-    explorer.Inspect += Inspect;
-    explorer.RenameFile += _documents.Rename;
-    explorer.Error += Log;
+    Explorer.OpenFile += OpenFile;
+    Explorer.RefreshRequested += RefreshExplorer;
+    Explorer.Inspect += Inspect;
+    Explorer.RenameFile += _documents.Rename;
+    Explorer.Error += Log;
 
-    tabDocuments.MouseClick += (_, _) => SyncDocuments();
-
+    tabDocuments.MouseClick += OnTabDocuments_MouseClick;
     _documents.Changed += SyncDocuments;
-    _documents.Saved += () => { if(!_mapBusy) explorer.RefreshFolder(); };
-    _documents.ContentChanged += d =>
-    {
-      if(_selection != d || splitProperties.Panel2Collapsed) 
-        return;
-
-      propertyTimer.Stop();
-      propertyTimer.Start();
-    };
-
-    propertyTimer.Tick += (_, _) =>
-    {
-      propertyTimer.Stop();
-
-      UpdateProperties();
-    };
+    _documents.Saved += OnDocumentSaved;
+    _documents.ContentChanged += OnDocumentContentChanged;
+    propertyTimer.Tick += OnPropertyTimer_Tick;
 
     Log("SYNAPSE bereit.");
 
     BindProjectProperties();
     InitializeProjectMenu();
+    InitializeParticipants();
     LoadWorkspace();
-  }
-
-  private void SyncDocuments()
-  {
-    var active = _documents.Active;
-
-    // SaveTo löst Changed aus. Die markierte Projektzeile dabei nicht zum Tab verschieben.
-    explorer.ShowDocuments(_documents.OpenDocuments, _writingDocuments ? null : active);
-
-    mnuCloseTab.Enabled = btnClose.Enabled = active != null;
-
-    lblStatus.Text = active == null ? "Bereit" : active.Title + (active.IsModified ? " *" : "");
-    lblCount.Text = $"Offene Dokumente   {tabDocuments.TabCount}";
-
-    if(!_writingDocuments) 
-      Inspect(active);
-  }
-
-  private void Inspect(object? selected)
-  {
-    propertyTimer.Stop();
-
-    if(selected is ProjectExplorerControl.ProjectText text)
-      selected = new FileInfo(text.Path);
-
-    if(selected is FileInfo file && _documents.Find(file.FullName) is IDocument doc)
-      selected = doc;
-
-    _selection = selected;
-
-    RefreshFileCommands();
-
-    UpdateProperties();
-  }
-
-  private void UpdateProperties()
-  {
-    if(splitProperties.Panel2Collapsed)
-      return;
-
-    propertyGrid.SelectedObject = _selection switch
-    {
-      IDocument doc => doc.GetProperties(),
-      FileSystemInfo item => new FileProperties(item.FullName, item.Name, item is DirectoryInfo),
-      Services.Workspaces.WorkspaceDocument map => new MapProperties(map),
-      WorkspaceProject { Project: not null } entry => new ProjectProperties(_manager.CurrentWorkspace!, entry),
-      TeamGroup team => new TeamProperties(team.Entry.Project!),
-      ParticipantSelection participant => new ParticipantProperties(participant, CheckPromptChange),
-      WorkspaceProject entry => new { Name = entry.Project?.Name, ID = entry.ProjectId, Datei = entry.FullPath, Status = entry.Status.ToString(), Fehler = entry.Error },
-      _ => null
-    };
-  }
-
-  private void ChooseFolder()
-  {
-    using var dialog = new FolderBrowserDialog
-    {
-      Description = "Ordner im Explorer anzeigen",
-      UseDescriptionForTitle = true,
-      InitialDirectory = explorer.RootPath ?? Path.GetDirectoryName(_documents.Active?.FilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
-    };
-
-    if(dialog.ShowDialog(this) != DialogResult.OK)
-      return;
-
-    mnuExplorer.Checked = true;
-
-    SetExplorerVisible(true);
-
-    explorer.OpenFolder(dialog.SelectedPath);
-
-    Log("Ordner – " + dialog.SelectedPath);
-  }
-
-  private void OpenFile(string path)
-  {
-    if(IsProjectFile(path))
-    {
-      _ = RunProjectCommandAsync(() => OpenMapAsync(path));
-
-      return;
-    }
-
-    _documents.OpenText(path);
-
-    if(_documents.Find(path) is IDocument doc)
-      Inspect(doc);
-  }
-
-  private void Open_Click(object? sender, EventArgs e)
-  {
-    using var dialog = new OpenFileDialog
-    {
-      Filter = DocumentManager.Filter + "|SYNAPSE-Projektmappen und Projekte|*.synws;*.synproj",
-      Title = "Datei öffnen",
-      InitialDirectory = explorer.RootPath ?? string.Empty
-    };
-
-    if(dialog.ShowDialog(this) == DialogResult.OK)
-      OpenFile(dialog.FileName);
-  }
-
-  private void Close_Click(object? sender, EventArgs e)
-  {
-    if(_documents.Active is IDocument doc)
-      _documents.Close(doc, explorer.RootPath);
   }
 
   protected override void OnFormClosing(FormClosingEventArgs e)
@@ -197,32 +81,153 @@ public partial class MainForm : Form
     _pendingWorkspace.LastWorkspacePath = _manager.WorkspaceFilePath;
   }
 
-  private void Log(string message)
-    => txtOutput.AppendText($"{DateTime.Now:HH:mm:ss}   {message}{Environment.NewLine}");
-
-  private void New_Click(object? sender, EventArgs e) => _documents.NewPrompt();
-
-  private void Folder_Click(object? sender, EventArgs e) => ChooseFolder();
-
-  private void Exit_Click(object? sender, EventArgs e) => Close();
-
-  private void Refresh_Click(object? sender, EventArgs e)
+  private void SyncDocuments()
   {
-    explorer.RefreshFolder();
+    var active = _documents.Active;
 
-    UpdateProjectMap();
+    FileMenuCloseTab.Enabled = ToolbarCloseTab.Enabled = active != null;
+
+    lblStatus.Text = active == null ? "Bereit" : active.Title + (active.IsModified ? " *" : "");
+    lblCount.Text = $"Offene Dokumente   {tabDocuments.TabCount}";
+
+    if(!_writingDocuments)
+      Inspect(active);
   }
 
-  private void Explorer_Click(object? sender, EventArgs e)
-    => SetExplorerVisible(mnuExplorer.Checked);
-
-  private void Output_Click(object? sender, EventArgs e)
-    => SetOutputVisible(mnuOutput.Checked);
-
-  private void Properties_Click(object? sender, EventArgs e)
+  private void Inspect(object? selected)
   {
-    SetPropertiesVisible(mnuProperties.Checked);
+    propertyTimer.Stop();
+
+    if(selected is ExplorerControl.ProjectText text)
+      selected = new FileInfo(text.Path);
+
+    if(selected is FileInfo file && _documents.Find(file.FullName) is IDocument doc)
+      selected = doc;
+
+    _selection = selected;
+
+    RefreshFileCommands();
 
     UpdateProperties();
+  }
+
+  private void UpdateProperties()
+  {
+    if(splitProperties.Panel2Collapsed)
+      return;
+
+    propertyGrid.SelectedObject = _selection switch
+    {
+      IDocument doc => doc.GetProperties(),
+      FileSystemInfo item => new FileProperties(item.FullName, item.Name, item is DirectoryInfo),
+      WorkspaceDocument map => new MapProperties(map),
+      WorkspaceProject { Project: not null } entry => new ProjectProperties(_manager.CurrentWorkspace!, entry),
+      TeamGroup team => new TeamProperties(team.Entry.Project!),
+      ParticipantSelection participant => new ParticipantProperties(participant, CheckPromptChange),
+      WorkspaceProject entry => new { Name = entry.Project?.Name, ID = entry.ProjectId, Datei = entry.FullPath, Status = entry.Status.ToString(), Fehler = entry.Error },
+      _ => null
+    };
+  }
+
+  private void OnTabDocuments_MouseClick(object? sender, MouseEventArgs e)
+  {
+    SyncDocuments();
+  }
+
+  private void OnDocumentSaved()
+  {
+    if(_mapBusy)
+      _refreshAfterSave = true;
+    else
+      RefreshExplorer();
+  }
+
+  private void OnDocumentContentChanged(IDocument document)
+  {
+    if(_selection != document || splitProperties.Panel2Collapsed)
+      return;
+
+    propertyTimer.Stop();
+    propertyTimer.Start();
+  }
+
+  private void OnPropertyTimer_Tick(object? sender, EventArgs e)
+  {
+    propertyTimer.Stop();
+    UpdateProperties();
+  }
+
+  private void RefreshExplorer()
+  {
+    if(_mapBusy || IsDisposed)
+      return;
+
+    Explorer.ShowProjectMap(_manager.CurrentWorkspace);
+    Explorer.UpdateProjectLabels(_editedProjects);
+  }
+
+  private Task OpenSelectedMapAsync(string path)
+  {
+    return OpenMapAsync(path);
+  }
+
+  private void OpenFile(string path)
+  {
+    if(IsProjectFile(path))
+    {
+      _ = RunProjectCommandAsync(OpenSelectedMapAsync, path);
+
+      return;
+    }
+
+    _documents.OpenText(path);
+
+    if(_documents.Find(path) is IDocument doc)
+      Inspect(doc);
+  }
+
+  private void ShowApplicationInfo()
+  {
+    var assembly = typeof(MainForm).Assembly;
+
+    var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+      ?? assembly.GetName().Version?.ToString() ?? "Unbekannt";
+
+    MessageBox.Show(this, $"SYNAPSE\nProjektmappen für KI-Dialoge und Forschungsaufträge\n\n" +
+      $"Version {version}\n{RuntimeInformation.FrameworkDescription} · {RuntimeInformation.ProcessArchitecture}\n\n" +
+      $"Projektmappe: {_manager.CurrentWorkspace?.Name ?? "Keine"}\n" +
+      $"Aktives Projekt: {_manager.ActiveProject?.Name ?? "Keines"}",
+      "Info zu SYNAPSE", MessageBoxButtons.OK, MessageBoxIcon.Information);
+  }
+
+  private string GetDefaultDirectory()
+  {
+    var workspace = _manager.CurrentWorkspace;
+
+    if(workspace?.ActiveProjectId is Guid projectId)
+    {
+      foreach(var entry in workspace.Projects)
+      {
+        if(entry.ProjectId != projectId || entry.Project == null)
+          continue;
+
+        var directory = Path.GetDirectoryName(entry.FullPath);
+
+        if(Directory.Exists(directory))
+          return directory;
+      }
+    }
+
+    var documentDirectory = Path.GetDirectoryName(_documents.Active?.FilePath);
+
+    if(Directory.Exists(documentDirectory))
+      return documentDirectory;
+
+    return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+  }
+
+  private void Log(string message)
+  {
+    txtOutput.AppendText($"{DateTime.Now:HH:mm:ss}   {message}{Environment.NewLine}");
   }
 }

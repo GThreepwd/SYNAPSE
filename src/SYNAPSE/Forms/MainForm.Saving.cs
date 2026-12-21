@@ -8,12 +8,39 @@ public partial class MainForm
   private bool _writingDocuments;
   private bool _writingMap;
 
+  private Task SaveCurrentAsync()
+  {
+    var target = SaveTarget();
+
+    return SaveSelectionAsync(target, false);
+  }
+
+  private Task SaveCurrentAsAsync()
+  {
+    var target = SaveTarget();
+
+    return SaveSelectionAsync(target, true);
+  }
+
+  private async Task SaveAllAsync()
+  {
+    await SaveSessionAsync(true);
+  }
+
+  private async Task SaveAndExitAsync()
+  {
+    if(!await SaveSessionAsync(true))
+      return;
+
+    BeginInvoke(new Action(Close));
+  }
+
   private async Task SaveSelectionAsync(object? target, bool saveAs)
   {
     switch(target)
     {
       case IDocument doc:
-        if(saveAs ? _documents.SaveAs(doc, explorer.RootPath) : _documents.Save(doc, explorer.RootPath)) Inspect(doc);
+        if(saveAs ? _documents.SaveAs(doc, GetDefaultDirectory()) : _documents.Save(doc, GetDefaultDirectory())) Inspect(doc);
         break;
       case WorkspaceProject { Project: not null } project when !saveAs:
         await SaveSessionAsync(false, project);
@@ -53,7 +80,7 @@ public partial class MainForm
       _writingDocuments = true;
 
       foreach(var doc in documents)
-        if(!_documents.Save(doc, explorer.RootPath)) return false;
+        if(!_documents.Save(doc, GetDefaultDirectory())) return false;
 
       _writingDocuments = false;
 
@@ -114,11 +141,7 @@ public partial class MainForm
       return true;
 
     if(answer == DialogResult.Yes)
-      _ = RunProjectCommandAsync(async () =>
-      {
-        if(await SaveSessionAsync(true))
-          BeginInvoke(new Action(Close));
-      });
+      _ = RunProjectCommandAsync(SaveAndExitAsync);
 
     return false;
   }

@@ -25,7 +25,7 @@ internal sealed class WorkspaceSettings
   public string? ProjectFolder { get; set; }
   public List<string> ExpandedFolders { get; set; } = new();
   public bool OpenDocumentsExpanded { get; set; } = true;
-  public List<WorkspaceDocument> Documents { get; set; } = new();
+  public List<WorkspaceSettingsDocument> Documents { get; set; } = new();
   public int ActiveTab { get; set; } = -1;
 
   internal static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SYNAPSE", "Workspace.json");
@@ -45,7 +45,7 @@ internal sealed class WorkspaceSettings
 
       // Null-Einträge dürfen den Tab-Index der übrigen Dateien nicht verschieben.
       for(int i = 0; i < state.Documents.Count; i++)
-        state.Documents[i] ??= new WorkspaceDocument();
+        state.Documents[i] ??= new WorkspaceSettingsDocument();
 
       state.ExpandedFolders.RemoveAll(string.IsNullOrWhiteSpace);
 
@@ -112,7 +112,7 @@ internal sealed class WorkspaceSettings
   }
 }
 
-internal sealed class WorkspaceDocument
+internal sealed class WorkspaceSettingsDocument
 {
   public string? FilePath { get; set; }
   public bool EmptyPrompt { get; set; }
