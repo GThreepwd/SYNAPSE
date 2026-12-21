@@ -129,4 +129,48 @@
   <metadata name="statusMain.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>361, 17</value>
   </metadata>
+  <metadata name="MainToolbar.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
+    <value>553, 17</value>
+  </metadata>
+  <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
+  <data name="ToolbarNew.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAEuSURBVDhPY2BgYGDwmVnP5Tu/ptlzXu093/kZvyF0TTNI
+        HCSPF4AU+cyvOuG3sO4/OgaJh0ysFM0vKLiTk5v3ITu3IAVdP4P3/JpmZE0ggMwPnF/XfOzyuZTcvML/
+        mVlNf7OzCzJQDAA5F58BfvPq7k3esEwKZMCbN2/AhmTl5mfCDQD5GaYRHYDEQfKhq1Yx5+YV/vv37x/c
+        ELh3CLkAJD/nyAapiZOm/Ae5AobT0wveQ12APwzCl7Y0333zNBnNcWBDwAbgi4WA+fUn5p7bJvr79+87
+        OA2AGeI7FzUdgGwGaf7289tWdM0ggGIACOTWV6UsO7JLatWqVcwbrh+RAjkbm80wgGlAXiG6GrxgOBqQ
+        k1sATmnEAJA6UMpEN2AXyBDk1IYLg9SB1IP0AQC6VHJ/yv4HVAAAAABJRU5ErkJggg==
+</value>
+  </data>
+  <data name="ToolbarOpen.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAEGSURBVDhPY2AgAJxak8X9Ftb9h2HfBTXXfRfUaIPkfBbU
+        1KOrJwh8F9b6+y6oeu63oNYRZCC6PFHAe261i++CirdkGQByNrKXwIITSjVeTivT+Q/DUxO0/04t1Zr4
+        n4GBEd0ArABZM4pBpdobppRo1U8r04FjEH9qqU4GUQbgwg2lWn9QDFjVZlW/osWCaLyy1aIOrvnF5qSX
+        L7el/CcVP9ua/BRiwNbkN+iSxOAXW+NfQw1IuIYuSQx+sTn5BsSALckH0CWJwc+2Jh+DeWEluiQx+MXm
+        pM1QFyRORpckBr/YmrgAakBSDbokMfj51qQ+sAHPtySHXl6Q/A9dAT4MUZ+cCdIPAO4B5bWBh9dNAAAA
+        AElFTkSuQmCC
+</value>
+  </data>
+  <data name="ToolbarSave.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAC9SURBVDhPY+gOmL+7PqjrX0/wwv/E4m7/Bd+7g+bHMoBA
+        vU3XH5gEsQBsiP2Cv12B83MZkE3GBQoKS8AYBmDqQZYTZUBuXiEYwwCyHqIMwOUCDANuX7n7D0UnFnDj
+        wm2UAEcxgBxMPQMe3n30B925uMCDO4/g3oAb8PLly5/oCvEBnAY8fvz4/5YtW7FikBxBA4gFOA2gvwtA
+        mQLEePr06S+QIcTgB3cegTMgKBczdAbN20ZqdoZp7g6YfxoAqIskTbPsFsAAAAAASUVORK5CYII=
+</value>
+  </data>
+  <data name="ToolbarSaveAll.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAC9SURBVDhPY+gOmL+7PqjzX0/wwv/E4m7/Bd+7g+bHMoBA
+        vXXnH5gEsQBsiP2Cv12B83MZkE3GBQoKS8AYBmDqQZYTZUBuXiEYwwCyHqIMwOUCDANuXb7zD0UnFnD9
+        /C2UAEcxgBxMPQMe3Hn4B925uMD92w/h3oAb8PLly5/oCvEBnAY8fvz4/5YtW7FikBxBA4gFOA2gvwtA
+        mQLEePr06S+QIcTg+7cfgjMgKBczdAbN20ZqdoZp7g6YfxoAeXEkNl709/kAAAAASUVORK5CYII=
+</value>
+  </data>
 </root>

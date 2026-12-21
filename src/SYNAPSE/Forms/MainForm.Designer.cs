@@ -9,15 +9,9 @@ partial class MainForm
 {
   private MenuStrip menuMain;
   private ToolStripMenuItem mnuFile;
-  private ToolStripMenuItem mnuNew;
-  private ToolStripMenuItem mnuOpen;
-  private ToolStripMenuItem mnuSaveAs;
-  private ToolStripMenuItem mnuClose;
-  private ToolStripMenuItem mnuExit;
   private ToolStripMenuItem mnuView;
   private ToolStripMenuItem mnuExplorer;
   private ToolStripMenuItem mnuOutput;
-  private ToolStripSeparator sepFile;
   private ToolStrip toolMain;
   private ToolStripButton btnNew;
   private ToolStripButton btnOpen;
@@ -33,7 +27,6 @@ partial class MainForm
   private Label lblProperties;
   private PropertyGrid propertyGrid;
   private ToolStripMenuItem mnuProperties;
-  private ToolStripMenuItem mnuFolder;
   private ToolStripMenuItem mnuRefresh;
   private ToolStripButton btnFolder;
   private System.Windows.Forms.Timer propertyTimer;
@@ -50,6 +43,7 @@ partial class MainForm
   private void InitializeComponent()
   {
     components = new Container();
+    ComponentResourceManager resources = new ComponentResourceManager(typeof(MainForm));
     propertyTimer = new System.Windows.Forms.Timer(components);
     splitProperties = new SplitContainer();
     splitEditor = new SplitContainer();
@@ -59,20 +53,32 @@ partial class MainForm
     propertyGrid = new PropertyGrid();
     lblProperties = new Label();
     mnuProperties = new ToolStripMenuItem();
-    mnuFolder = new ToolStripMenuItem();
     mnuRefresh = new ToolStripMenuItem();
     btnFolder = new ToolStripButton();
     menuMain = new MenuStrip();
     mnuFile = new ToolStripMenuItem();
-    mnuNew = new ToolStripMenuItem();
+    mnuCreate = new ToolStripMenuItem();
+    mnuNewPrompt = new ToolStripMenuItem();
+    mnuNewProject = new ToolStripMenuItem();
+    mnuNewMap = new ToolStripMenuItem();
+    mnuFileOpen = new ToolStripMenuItem();
     mnuOpen = new ToolStripMenuItem();
-    mnuSaveAs = new ToolStripMenuItem();
-    mnuClose = new ToolStripMenuItem();
+    mnuOpenMap = new ToolStripMenuItem();
+    mnuAddProject = new ToolStripMenuItem();
+    toolStripMenuItem1 = new ToolStripSeparator();
+    mnuCloseTab = new ToolStripMenuItem();
+    mnuCloseMap = new ToolStripMenuItem();
     sepFile = new ToolStripSeparator();
+    mnuSave = new ToolStripMenuItem();
+    mnuSaveAs = new ToolStripMenuItem();
+    mnuSaveAll = new ToolStripMenuItem();
+    toolStripMenuItem2 = new ToolStripSeparator();
     mnuExit = new ToolStripMenuItem();
     mnuView = new ToolStripMenuItem();
     mnuExplorer = new ToolStripMenuItem();
     mnuOutput = new ToolStripMenuItem();
+    toolStripMenuItem3 = new ToolStripSeparator();
+    mnuFolder = new ToolStripMenuItem();
     toolMain = new ToolStrip();
     btnNew = new ToolStripButton();
     btnOpen = new ToolStripButton();
@@ -83,6 +89,11 @@ partial class MainForm
     splitWorkspace = new SplitContainer();
     explorer = new ProjectExplorerControl();
     lblDocuments = new Label();
+    MainToolbar = new ToolStrip();
+    ToolbarNew = new ToolStripButton();
+    ToolbarOpen = new ToolStripButton();
+    ToolbarSave = new ToolStripButton();
+    ToolbarSaveAll = new ToolStripButton();
     ((ISupportInitialize)splitProperties).BeginInit();
     splitProperties.Panel1.SuspendLayout();
     splitProperties.Panel2.SuspendLayout();
@@ -98,6 +109,7 @@ partial class MainForm
     splitWorkspace.Panel1.SuspendLayout();
     splitWorkspace.Panel2.SuspendLayout();
     splitWorkspace.SuspendLayout();
+    MainToolbar.SuspendLayout();
     SuspendLayout();
     // 
     // propertyTimer
@@ -121,8 +133,8 @@ partial class MainForm
     splitProperties.Panel2.Controls.Add(propertyGrid);
     splitProperties.Panel2.Controls.Add(lblProperties);
     splitProperties.Panel2MinSize = 190;
-    splitProperties.Size = new Size(1015, 689);
-    splitProperties.SplitterDistance = 707;
+    splitProperties.Size = new Size(1015, 664);
+    splitProperties.SplitterDistance = 701;
     splitProperties.SplitterWidth = 5;
     splitProperties.TabIndex = 0;
     // 
@@ -144,8 +156,8 @@ partial class MainForm
     splitEditor.Panel2.Controls.Add(txtOutput);
     splitEditor.Panel2.Controls.Add(lblOutput);
     splitEditor.Panel2MinSize = 70;
-    splitEditor.Size = new Size(707, 689);
-    splitEditor.SplitterDistance = 521;
+    splitEditor.Size = new Size(701, 664);
+    splitEditor.SplitterDistance = 490;
     splitEditor.SplitterWidth = 5;
     splitEditor.TabIndex = 0;
     // 
@@ -156,7 +168,7 @@ partial class MainForm
     tabDocuments.Name = "tabDocuments";
     tabDocuments.SelectedIndex = 0;
     tabDocuments.ShowToolTips = true;
-    tabDocuments.Size = new Size(707, 521);
+    tabDocuments.Size = new Size(701, 490);
     tabDocuments.TabIndex = 0;
     // 
     // txtOutput
@@ -168,7 +180,7 @@ partial class MainForm
     txtOutput.Name = "txtOutput";
     txtOutput.ReadOnly = true;
     txtOutput.ScrollBars = ScrollBars.Both;
-    txtOutput.Size = new Size(707, 137);
+    txtOutput.Size = new Size(701, 143);
     txtOutput.TabIndex = 0;
     txtOutput.WordWrap = false;
     // 
@@ -178,7 +190,7 @@ partial class MainForm
     lblOutput.Location = new Point(0, 0);
     lblOutput.Name = "lblOutput";
     lblOutput.Padding = new Padding(5, 0, 0, 0);
-    lblOutput.Size = new Size(707, 26);
+    lblOutput.Size = new Size(701, 26);
     lblOutput.TabIndex = 1;
     lblOutput.Text = "Ausgabe";
     lblOutput.TextAlign = ContentAlignment.MiddleLeft;
@@ -189,7 +201,7 @@ partial class MainForm
     propertyGrid.Dock = DockStyle.Fill;
     propertyGrid.Location = new Point(0, 26);
     propertyGrid.Name = "propertyGrid";
-    propertyGrid.Size = new Size(303, 663);
+    propertyGrid.Size = new Size(309, 638);
     propertyGrid.TabIndex = 0;
     // 
     // lblProperties
@@ -198,7 +210,7 @@ partial class MainForm
     lblProperties.Location = new Point(0, 0);
     lblProperties.Name = "lblProperties";
     lblProperties.Padding = new Padding(5, 0, 0, 0);
-    lblProperties.Size = new Size(303, 26);
+    lblProperties.Size = new Size(309, 26);
     lblProperties.TabIndex = 1;
     lblProperties.Text = "Eigenschaften";
     lblProperties.TextAlign = ContentAlignment.MiddleLeft;
@@ -210,23 +222,15 @@ partial class MainForm
     mnuProperties.CheckState = CheckState.Checked;
     mnuProperties.Name = "mnuProperties";
     mnuProperties.ShortcutKeys = Keys.F4;
-    mnuProperties.Size = new Size(204, 22);
+    mnuProperties.Size = new Size(235, 22);
     mnuProperties.Text = "Eigenschaften";
     mnuProperties.Click += Properties_Click;
-    // 
-    // mnuFolder
-    // 
-    mnuFolder.Name = "mnuFolder";
-
-    mnuFolder.Size = new Size(324, 22);
-    mnuFolder.Text = "Ordner im Explorer anzeigen …";
-    mnuFolder.Click += Folder_Click;
     // 
     // mnuRefresh
     // 
     mnuRefresh.Name = "mnuRefresh";
     mnuRefresh.ShortcutKeys = Keys.F5;
-    mnuRefresh.Size = new Size(204, 22);
+    mnuRefresh.Size = new Size(235, 22);
     mnuRefresh.Text = "Explorer aktualisieren";
     mnuRefresh.Click += Refresh_Click;
     // 
@@ -234,9 +238,8 @@ partial class MainForm
     // 
     btnFolder.DisplayStyle = ToolStripItemDisplayStyle.Text;
     btnFolder.Name = "btnFolder";
-    btnFolder.Size = new Size(98, 22);
+    btnFolder.Size = new Size(135, 22);
     btnFolder.Text = "Projektmappe öffnen …";
-
     // 
     // menuMain
     // 
@@ -248,58 +251,120 @@ partial class MainForm
     // 
     // mnuFile
     // 
-    mnuFile.DropDownItems.AddRange(new ToolStripItem[] { mnuNew, mnuOpen, mnuFolder, mnuSaveAs, mnuClose, sepFile, mnuExit });
+    mnuFile.DropDownItems.AddRange(new ToolStripItem[] { mnuCreate, mnuFileOpen, mnuAddProject, toolStripMenuItem1, mnuCloseTab, mnuCloseMap, sepFile, mnuSave, mnuSaveAs, mnuSaveAll, toolStripMenuItem2, mnuExit });
     mnuFile.Name = "mnuFile";
     mnuFile.Size = new Size(46, 20);
     mnuFile.Text = "&Datei";
     // 
-    // mnuNew
+    // mnuCreate
     // 
-    mnuNew.Name = "mnuNew";
-    mnuNew.ShortcutKeys = Keys.Control | Keys.N;
-    mnuNew.Size = new Size(324, 22);
-    mnuNew.Text = "Neuer Prompt";
-    mnuNew.Click += New_Click;
+    mnuCreate.DropDownItems.AddRange(new ToolStripItem[] { mnuNewPrompt, mnuNewProject, mnuNewMap });
+    mnuCreate.Name = "mnuCreate";
+    mnuCreate.Size = new Size(257, 22);
+    mnuCreate.Text = "&Neu";
+    // 
+    // mnuNewPrompt
+    // 
+    mnuNewPrompt.Name = "mnuNewPrompt";
+    mnuNewPrompt.ShortcutKeys = Keys.Control | Keys.N;
+    mnuNewPrompt.Size = new Size(194, 22);
+    mnuNewPrompt.Text = "Neuer Prompt";
+    // 
+    // mnuNewProject
+    // 
+    mnuNewProject.Name = "mnuNewProject";
+    mnuNewProject.Size = new Size(194, 22);
+    mnuNewProject.Text = "Projekt …";
+    // 
+    // mnuNewMap
+    // 
+    mnuNewMap.Name = "mnuNewMap";
+    mnuNewMap.Size = new Size(194, 22);
+    mnuNewMap.Text = "Projektmappe …";
+    // 
+    // mnuFileOpen
+    // 
+    mnuFileOpen.DropDownItems.AddRange(new ToolStripItem[] { mnuOpen, mnuOpenMap });
+    mnuFileOpen.Name = "mnuFileOpen";
+    mnuFileOpen.Size = new Size(257, 22);
+    mnuFileOpen.Text = "Ö&ffnen";
     // 
     // mnuOpen
     // 
     mnuOpen.Name = "mnuOpen";
     mnuOpen.ShortcutKeys = Keys.Control | Keys.O;
-    mnuOpen.Size = new Size(324, 22);
+    mnuOpen.Size = new Size(227, 22);
     mnuOpen.Text = "Datei …";
-    mnuOpen.Click += Open_Click;
     // 
-    // mnuSaveAs
+    // mnuOpenMap
     // 
-    mnuSaveAs.Name = "mnuSaveAs";
-
-    mnuSaveAs.Size = new Size(324, 22);
-    mnuSaveAs.Text = "Speichern unter …";
-
+    mnuOpenMap.Name = "mnuOpenMap";
+    mnuOpenMap.Size = new Size(227, 22);
+    mnuOpenMap.Text = "Projekt oder Projektmappe …";
     // 
-    // mnuClose
+    // mnuAddProject
     // 
-    mnuClose.Name = "mnuClose";
-    mnuClose.ShortcutKeys = Keys.Control | Keys.W;
-    mnuClose.Size = new Size(324, 22);
-    mnuClose.Text = "Tab schliessen";
-    mnuClose.Click += Close_Click;
+    mnuAddProject.Name = "mnuAddProject";
+    mnuAddProject.Size = new Size(257, 22);
+    mnuAddProject.Text = "Vorhandenes Projekt hinzufügen …";
+    // 
+    // toolStripMenuItem1
+    // 
+    toolStripMenuItem1.Name = "toolStripMenuItem1";
+    toolStripMenuItem1.Size = new Size(254, 6);
+    // 
+    // mnuCloseTab
+    // 
+    mnuCloseTab.Name = "mnuCloseTab";
+    mnuCloseTab.ShortcutKeys = Keys.Control | Keys.W;
+    mnuCloseTab.Size = new Size(257, 22);
+    mnuCloseTab.Text = "Tab schliessen";
+    mnuCloseTab.Click += Close_Click;
+    // 
+    // mnuCloseMap
+    // 
+    mnuCloseMap.Name = "mnuCloseMap";
+    mnuCloseMap.Size = new Size(257, 22);
+    mnuCloseMap.Text = "Projektmappe schliessen";
     // 
     // sepFile
     // 
     sepFile.Name = "sepFile";
-    sepFile.Size = new Size(321, 6);
+    sepFile.Size = new Size(254, 6);
+    // 
+    // mnuSave
+    // 
+    mnuSave.Name = "mnuSave";
+    mnuSave.Size = new Size(257, 22);
+    mnuSave.Text = "Speichern";
+    // 
+    // mnuSaveAs
+    // 
+    mnuSaveAs.Name = "mnuSaveAs";
+    mnuSaveAs.Size = new Size(257, 22);
+    mnuSaveAs.Text = "Speichern unter …";
+    // 
+    // mnuSaveAll
+    // 
+    mnuSaveAll.Name = "mnuSaveAll";
+    mnuSaveAll.Size = new Size(257, 22);
+    mnuSaveAll.Text = "Alles speichern";
+    // 
+    // toolStripMenuItem2
+    // 
+    toolStripMenuItem2.Name = "toolStripMenuItem2";
+    toolStripMenuItem2.Size = new Size(254, 6);
     // 
     // mnuExit
     // 
     mnuExit.Name = "mnuExit";
-    mnuExit.Size = new Size(324, 22);
+    mnuExit.Size = new Size(257, 22);
     mnuExit.Text = "Beenden";
     mnuExit.Click += Exit_Click;
     // 
     // mnuView
     // 
-    mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuExplorer, mnuProperties, mnuOutput, mnuRefresh });
+    mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuExplorer, mnuProperties, mnuOutput, mnuRefresh, toolStripMenuItem3, mnuFolder });
     mnuView.Name = "mnuView";
     mnuView.Size = new Size(59, 20);
     mnuView.Text = "&Ansicht";
@@ -310,7 +375,7 @@ partial class MainForm
     mnuExplorer.CheckOnClick = true;
     mnuExplorer.CheckState = CheckState.Checked;
     mnuExplorer.Name = "mnuExplorer";
-    mnuExplorer.Size = new Size(204, 22);
+    mnuExplorer.Size = new Size(235, 22);
     mnuExplorer.Text = "Projektmappen-Explorer";
     mnuExplorer.Click += Explorer_Click;
     // 
@@ -320,15 +385,26 @@ partial class MainForm
     mnuOutput.CheckOnClick = true;
     mnuOutput.CheckState = CheckState.Checked;
     mnuOutput.Name = "mnuOutput";
-    mnuOutput.Size = new Size(204, 22);
+    mnuOutput.Size = new Size(235, 22);
     mnuOutput.Text = "Ausgabe";
     mnuOutput.Click += Output_Click;
+    // 
+    // toolStripMenuItem3
+    // 
+    toolStripMenuItem3.Name = "toolStripMenuItem3";
+    toolStripMenuItem3.Size = new Size(232, 6);
+    // 
+    // mnuFolder
+    // 
+    mnuFolder.Name = "mnuFolder";
+    mnuFolder.Size = new Size(235, 22);
+    mnuFolder.Text = "Ordner im Explorer anzeigen …";
     // 
     // toolMain
     // 
     toolMain.GripStyle = ToolStripGripStyle.Hidden;
     toolMain.Items.AddRange(new ToolStripItem[] { btnNew, btnOpen, btnFolder, btnClose });
-    toolMain.Location = new Point(0, 24);
+    toolMain.Location = new Point(0, 49);
     toolMain.Name = "toolMain";
     toolMain.Size = new Size(1280, 25);
     toolMain.TabIndex = 1;
@@ -383,7 +459,7 @@ partial class MainForm
     // 
     splitWorkspace.Dock = DockStyle.Fill;
     splitWorkspace.FixedPanel = FixedPanel.Panel1;
-    splitWorkspace.Location = new Point(0, 49);
+    splitWorkspace.Location = new Point(0, 74);
     splitWorkspace.Name = "splitWorkspace";
     // 
     // splitWorkspace.Panel1
@@ -396,7 +472,7 @@ partial class MainForm
     // 
     splitWorkspace.Panel2.Controls.Add(splitProperties);
     splitWorkspace.Panel2MinSize = 490;
-    splitWorkspace.Size = new Size(1280, 689);
+    splitWorkspace.Size = new Size(1280, 664);
     splitWorkspace.SplitterDistance = 260;
     splitWorkspace.SplitterWidth = 5;
     splitWorkspace.TabIndex = 0;
@@ -406,7 +482,7 @@ partial class MainForm
     explorer.Dock = DockStyle.Fill;
     explorer.Location = new Point(0, 26);
     explorer.Name = "explorer";
-    explorer.Size = new Size(260, 663);
+    explorer.Size = new Size(260, 638);
     explorer.TabIndex = 1;
     // 
     // lblDocuments
@@ -420,6 +496,52 @@ partial class MainForm
     lblDocuments.Text = "Projektmappen-Explorer";
     lblDocuments.TextAlign = ContentAlignment.MiddleLeft;
     // 
+    // MainToolbar
+    // 
+    MainToolbar.Font = new Font("Segoe UI", 9F);
+    MainToolbar.Items.AddRange(new ToolStripItem[] { ToolbarNew, ToolbarOpen, ToolbarSave, ToolbarSaveAll });
+    MainToolbar.Location = new Point(0, 24);
+    MainToolbar.Name = "MainToolbar";
+    MainToolbar.Size = new Size(1280, 25);
+    MainToolbar.TabIndex = 25;
+    MainToolbar.Text = "MainToolbar";
+    // 
+    // ToolbarNew
+    // 
+    ToolbarNew.DisplayStyle = ToolStripItemDisplayStyle.Image;
+    ToolbarNew.Image = (Image)resources.GetObject("ToolbarNew.Image");
+    ToolbarNew.ImageTransparentColor = Color.Magenta;
+    ToolbarNew.Name = "ToolbarNew";
+    ToolbarNew.Size = new Size(23, 22);
+    ToolbarNew.Text = "Neu";
+    // 
+    // ToolbarOpen
+    // 
+    ToolbarOpen.DisplayStyle = ToolStripItemDisplayStyle.Image;
+    ToolbarOpen.Image = (Image)resources.GetObject("ToolbarOpen.Image");
+    ToolbarOpen.ImageTransparentColor = Color.Magenta;
+    ToolbarOpen.Name = "ToolbarOpen";
+    ToolbarOpen.Size = new Size(23, 22);
+    ToolbarOpen.Text = "Öffnen";
+    // 
+    // ToolbarSave
+    // 
+    ToolbarSave.DisplayStyle = ToolStripItemDisplayStyle.Image;
+    ToolbarSave.Image = (Image)resources.GetObject("ToolbarSave.Image");
+    ToolbarSave.ImageTransparentColor = Color.Magenta;
+    ToolbarSave.Name = "ToolbarSave";
+    ToolbarSave.Size = new Size(23, 22);
+    ToolbarSave.Text = "Speichern";
+    // 
+    // ToolbarSaveAll
+    // 
+    ToolbarSaveAll.DisplayStyle = ToolStripItemDisplayStyle.Image;
+    ToolbarSaveAll.Image = (Image)resources.GetObject("ToolbarSaveAll.Image");
+    ToolbarSaveAll.ImageTransparentColor = Color.Magenta;
+    ToolbarSaveAll.Name = "ToolbarSaveAll";
+    ToolbarSaveAll.Size = new Size(23, 22);
+    ToolbarSaveAll.Text = "Speichern";
+    // 
     // MainForm
     // 
     AutoScaleDimensions = new SizeF(96F, 96F);
@@ -427,8 +549,9 @@ partial class MainForm
     ClientSize = new Size(1280, 760);
     Controls.Add(splitWorkspace);
     Controls.Add(toolMain);
-    Controls.Add(menuMain);
     Controls.Add(statusMain);
+    Controls.Add(MainToolbar);
+    Controls.Add(menuMain);
     MainMenuStrip = menuMain;
     MinimumSize = new Size(880, 500);
     Name = "MainForm";
@@ -453,10 +576,36 @@ partial class MainForm
     splitWorkspace.Panel2.ResumeLayout(false);
     ((ISupportInitialize)splitWorkspace).EndInit();
     splitWorkspace.ResumeLayout(false);
+    MainToolbar.ResumeLayout(false);
+    MainToolbar.PerformLayout();
     ResumeLayout(false);
     PerformLayout();
   }
 
   private ProjectExplorerControl explorer;
+  private ToolStrip MainToolbar;
+  private ToolStripButton ToolbarNew;
+  private ToolStripButton ToolbarOpen;
+  private ToolStripButton ToolbarSave;
+  private ToolStripMenuItem mnuSaveAs;
+  private ToolStripMenuItem mnuCloseTab;
+  private ToolStripSeparator sepFile;
+  private ToolStripMenuItem mnuExit;
+  private ToolStripMenuItem mnuCreate;
+  private ToolStripMenuItem mnuNewPrompt;
+  private ToolStripMenuItem mnuNewMap;
+  private ToolStripMenuItem mnuNewProject;
+  private ToolStripMenuItem mnuFileOpen;
+  private ToolStripMenuItem mnuOpen;
+  private ToolStripMenuItem mnuOpenMap;
+  private ToolStripMenuItem mnuAddProject;
+  private ToolStripSeparator toolStripMenuItem1;
+  private ToolStripMenuItem mnuCloseMap;
+  private ToolStripMenuItem mnuSave;
+  private ToolStripMenuItem mnuSaveAll;
+  private ToolStripSeparator toolStripMenuItem2;
+  private ToolStripMenuItem mnuFolder;
+  private ToolStripSeparator toolStripMenuItem3;
+  private ToolStripButton ToolbarSaveAll;
 }
 

@@ -2,6 +2,7 @@
 using SYNAPSE.Documents;
 using SYNAPSE.Forms.PropertyViews;
 using SYNAPSE.Services.Workspaces;
+
 using System.Reflection;
 using System.Runtime.InteropServices;
 
@@ -9,79 +10,45 @@ namespace SYNAPSE.Forms;
 
 public partial class MainForm
 {
-  private readonly ToolStripMenuItem _save = new("Speichern") { ShortcutKeys = Keys.Control | Keys.S };
-  private readonly ToolStripMenuItem _saveAll = new("Alles speichern")    { ShortcutKeys = Keys.Control | Keys.Shift | Keys.S };
-  private readonly ToolStripMenuItem _closeMap = new("Projektmappe schliessen");
-  private readonly ToolStripMenuItem _addProject = new("Vorhandenes Projekt hinzufügen …");
-  private readonly ToolStripMenuItem _newProject = new("Projekt …");
-  private readonly ToolStripButton _saveButton = new("Speichern");
-  private readonly ToolStripButton _allButton = new("Alles speichern");
-
   private void InitializeFileMenu()
   {
     void Bind(ToolStripItem item, Func<Task> action) =>
       item.Click += async (_, _) => await RunProjectCommandAsync(action);
 
-    var create = new ToolStripMenuItem("&Neu");
-    var open = new ToolStripMenuItem("Ö&ffnen");
-    var newMap = new ToolStripMenuItem("Projektmappe …");
-    var openMap = new ToolStripMenuItem("Projekt oder Projektmappe …")      { ShortcutKeys = Keys.Control | Keys.Shift | Keys.O };
+    mnuNewMap.Click += OnNewMap_Click;
+    mnuNewProject.Click += OnNewProject_Click;
+    mnuAddProject.Click += OnAddProject_Click;
 
-    mnuFile.DropDownItems.Clear();
-
-    create.DropDownItems.AddRange(new ToolStripItem[] { mnuNew, _newProject, newMap });
-
-    open.DropDownItems.AddRange(new ToolStripItem[] { mnuOpen, openMap });
-
-    mnuFile.DropDownItems.AddRange(new ToolStripItem[]
-    {
-      create, open, _addProject, new ToolStripSeparator(), mnuClose, _closeMap,
-      new ToolStripSeparator(), _save, mnuSaveAs, _saveAll, sepFile, mnuExit
-    });
-
-    mnuView.DropDownItems.Add(new ToolStripSeparator());
-    mnuView.DropDownItems.Add(mnuFolder);
-
-    toolMain.Items.Insert(toolMain.Items.IndexOf(btnClose), _saveButton);
-    toolMain.Items.Insert(toolMain.Items.IndexOf(btnClose), _allButton);
-
-    Bind(newMap, NewMapAsync);
-    Bind(_newProject, CreateProjectAsync);
-    Bind(_addProject, async () =>
-    {
-      var path = SelectFile("Projekt hinzufügen", ProjectFilter);
-      if(path == null) return;
-      await _manager.AddProjectAsync(path);
-      Inspect(_manager.CurrentWorkspace!.Projects.Last());
-      RevealMap();
-    });
-
-    Bind(openMap, ChooseMapAsync);
+    Bind(mnuOpenMap, ChooseMapAsync);
     Bind(btnFolder, ChooseMapAsync);
-    Bind(_closeMap, async () =>
+    Bind(mnuCloseMap, async () =>
     {
-      if(await ConfirmMapChangeAsync()) _manager.CloseWorkspace(discardChanges: true);
+      if(await ConfirmMapChangeAsync()) 
+        _manager.CloseWorkspace(discardChanges: true);
     });
 
-    void BindSave(ToolStripItem item, bool saveAs) =>
+    void BindSave(ToolStripItem item, bool saveAs)
+    {
       item.Click += async (_, _) =>
       {
         var target = SaveTarget();
+
         await RunProjectCommandAsync(() => SaveSelectionAsync(target, saveAs));
       };
+    }
 
-    BindSave(_save, false);
-    BindSave(_saveButton, false);
+    BindSave(mnuSave, false);
+    BindSave(ToolbarSave, false);
     BindSave(mnuSaveAs, true);
 
-    Bind(_saveAll, () => SaveSessionAsync(true));
-    Bind(_allButton, () => SaveSessionAsync(true));
+    Bind(mnuSaveAll, () => SaveSessionAsync(true));
+    Bind(ToolbarSaveAll, () => SaveSessionAsync(true));
 
     mnuFile.DropDownOpening += (_, _) => RefreshFileCommands();
 
     tabDocuments.Enter += (_, _) =>
     {
-      if(!_mapBusy) 
+      if(!_mapBusy)
         Inspect(_documents.Active);
     };
 
@@ -92,6 +59,30 @@ public partial class MainForm
     menuMain.Items.Add(help);
 
     RefreshFileCommands();
+  }
+
+  private async void OnNewMap_Click(object? sender, EventArgs e)
+  {
+    await RunProjectCommandAsync(NewMapAsync);
+  }
+
+  private async void OnNewProject_Click(object? sender, EventArgs e)
+  {
+    await RunProjectCommandAsync(CreateProjectAsync);
+  }
+
+  private async void OnAddProject_Click(object? sender, EventArgs e)
+  {
+    var path = SelectFile("Projekt hinzufügen", ProjectFilter);
+
+    if(path == null)
+      return;
+
+    await _manager.AddProjectAsync(path);
+
+    Inspect(_manager.CurrentWorkspace!.Projects.Last());
+
+    RevealMap();
   }
 
   private async Task ChooseMapAsync()
@@ -146,23 +137,23 @@ public partial class MainForm
 
     var label = name?.Replace("&", "&&");
 
-    _save.Text = label == null ? "Speichern" : $"{label} speichern";
+    mnuSave.Text = label == null ? "Speichern" : $"{label} speichern";
 
     mnuSaveAs.Text = label == null || target is WorkspaceProject
       ? "Speichern unter …" : $"{label} speichern unter …";
 
-    _saveButton.ToolTipText = _save.Text + " (Strg+S)";
+    ToolbarSave.ToolTipText = mnuSave.Text + " (Strg+S)";
 
-    _save.Enabled = _saveButton.Enabled = !_mapBusy && name != null;
+    mnuSave.Enabled = ToolbarSave.Enabled = !_mapBusy && name != null;
 
-    mnuSaveAs.Enabled = _save.Enabled && target is not WorkspaceProject;
+    mnuSaveAs.Enabled = mnuSave.Enabled && target is not WorkspaceProject;
 
-    _saveAll.Enabled = _allButton.Enabled = !_mapBusy &&
+    mnuSaveAll.Enabled = ToolbarSaveAll.Enabled = !_mapBusy &&
       (_manager.IsDirty || _editedProjects.Count > 0 || _documents.OpenDocuments.Any(x => x.IsModified));
 
-    _closeMap.Enabled = _addProject.Enabled = !_mapBusy && _manager.IsOpen;
+    mnuCloseMap.Enabled = mnuAddProject.Enabled = !_mapBusy && _manager.IsOpen;
 
-    _newProject.Enabled = !_mapBusy;
-    _newProject.Text = _manager.IsOpen ? "Projekt in aktueller Mappe …" : "Projekt …";
+    mnuNewProject.Enabled = !_mapBusy;
+    mnuNewProject.Text = _manager.IsOpen ? "Projekt in aktueller Mappe …" : "Projekt …";
   }
 }

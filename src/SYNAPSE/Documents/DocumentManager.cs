@@ -14,6 +14,12 @@ internal sealed class DocumentManager
 
   private int _counter;
 
+  public event Action? Changed;
+
+  public event Action? Saved;
+
+  public event Action<IDocument>? ContentChanged;
+
   public DocumentManager(Form owner, TabControl tabs, Action<string> log)
   {
     _owner = owner;
@@ -21,12 +27,6 @@ internal sealed class DocumentManager
     _log = log;
     _tabs.SelectedIndexChanged += (_, _) => Changed?.Invoke();
   }
-
-  public event Action? Changed;
-
-  public event Action? Saved;
-
-  public event Action<IDocument>? ContentChanged;
 
   public IDocument? Active => _tabs.SelectedTab?.Tag as IDocument;
 
@@ -41,8 +41,11 @@ internal sealed class DocumentManager
 
   public void Activate(IDocument doc)
   {
-    if(Page(doc) is not TabPage page) return;
+    if(Page(doc) is not TabPage page) 
+      return;
+
     _tabs.SelectedTab = page;
+
     doc.View.Select();
   }
 

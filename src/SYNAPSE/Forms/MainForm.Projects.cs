@@ -9,6 +9,7 @@ public partial class MainForm
   // Der parameterlose Konstruktor bleibt für den WinForms-Designer erhalten.
   private readonly WorkspaceManager _manager = null!;
   private readonly ProjectService _projects = null!;
+
   private bool _mapBusy;
 
   private void InitializeProjectMenu()

@@ -79,8 +79,7 @@ public partial class MainForm : Form
     // SaveTo löst Changed aus. Die markierte Projektzeile dabei nicht zum Tab verschieben.
     explorer.ShowDocuments(_documents.OpenDocuments, _writingDocuments ? null : active);
 
-
-    mnuClose.Enabled = btnClose.Enabled = active != null;
+    mnuCloseTab.Enabled = btnClose.Enabled = active != null;
 
     lblStatus.Text = active == null ? "Bereit" : active.Title + (active.IsModified ? " *" : "");
     lblCount.Text = $"Offene Dokumente   {tabDocuments.TabCount}";
